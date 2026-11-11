@@ -211,6 +211,36 @@ Authentication → Users.
 The key in `config.js` is the **publishable** key and is safe to commit — every
 table is protected by row-level security. Never put a service-role key in `src/`.
 
+## Security
+
+The app holds health data (check-ins, phase status, what was eaten), so beyond
+row-level security:
+
+- **Accounts around the app:** whoever controls the GitHub account (can change
+  the code everyone runs), the Supabase account (can read the database) or the
+  email behind them has everything. All three have two-factor authentication.
+- **Approving members:** with Confirm email off (see above) anyone can sign up
+  under any address. Before approving, check with the person outside the app
+  that the request is really theirs.
+- **Supabase → Authentication → Passwords:** minimum length 10, leaked-password
+  protection on (needs the Pro plan; skip on free).
+- **supabase-js is pinned** in [index.html](index.html) to an exact version
+  with an `integrity` hash, so a changed file on the CDN is refused. To
+  update, pick the version, then:
+
+  ```sh
+  V=2.119.0
+  curl -sL https://cdn.jsdelivr.net/npm/@supabase/supabase-js@$V/dist/umd/supabase.js \
+    | openssl dgst -sha384 -binary | openssl base64 -A
+  ```
+
+  and put `$V` into the script URL *and* the CSP's `script-src`, and
+  `sha384-<output>` into `integrity`.
+- **Content Security Policy** (meta tag in `index.html`): scripts only from
+  this site and that one supabase-js path, connections only to the Supabase
+  project. A new external service (another CDN, API or font host) must be
+  added there, or the browser blocks it — look in the console for "Refused to".
+
 ## Deploying
 
 Static hosting, no configuration: Netlify, Vercel, GitHub Pages, or any web

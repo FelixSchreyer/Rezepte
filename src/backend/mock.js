@@ -553,24 +553,22 @@ export const MockBackend = {
 // ---------------- dev affordance ----------------
 
 // A corner badge, so mock data is never mistaken for the real recipe box.
-// Styles are injected here rather than added to styles/ — this is development
-// scaffolding and has no business in the production stylesheets.
+// Styled here rather than in styles/ — this is development scaffolding and
+// has no business in the production stylesheets. Set on the element, not as
+// a <style> tag, which the Content Security Policy blocks.
 function showBadge() {
   // Only when the mock was activated from the URL — the test page calls
   // connect() directly and has no business growing a badge.
   if (!params().has("mock")) return;
   if (document.getElementById("mock-badge")) return;
 
-  var style = document.createElement("style");
-  style.textContent =
-    "#mock-badge{position:fixed;left:12px;bottom:12px;z-index:9999;" +
-    "font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;" +
-    "background:#8B3A1F;color:#fff;padding:7px 10px;border-radius:999px;" +
-    "box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.9;text-transform:uppercase}";
-  document.head.appendChild(style);
-
   var badge = document.createElement("div");
   badge.id = "mock-badge";
+  badge.style.cssText =
+    "position:fixed;left:12px;bottom:12px;z-index:9999;" +
+    "font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;" +
+    "background:#8B3A1F;color:#fff;padding:7px 10px;border-radius:999px;" +
+    "box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.9;text-transform:uppercase";
   badge.title = "Local mock data in localStorage — the real Supabase project is untouched.";
   badge.textContent = "Mock data";
   document.body.appendChild(badge);

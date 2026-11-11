@@ -3,6 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Content Security Policy: the page may only load code, styles and fonts
+     from these origins and only talk to our Supabase project, so an injected
+     script could neither run nor send data elsewhere. A meta tag because
+     GitHub Pages cannot set headers. Changing the Supabase project, the CDN
+     or the supabase-js version means updating this too (see README → Security). -->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/;
+  style-src 'self' https://fonts.googleapis.com;
+  font-src https://fonts.gstatic.com;
+  img-src 'self' data: blob: https://akuqozjsbrayrveflksy.supabase.co;
+  connect-src 'self' https://akuqozjsbrayrveflksy.supabase.co wss://akuqozjsbrayrveflksy.supabase.co;
+  worker-src 'self';
+  manifest-src 'self';
+  object-src 'none';
+  base-uri 'none';
+  form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Gut &amp; Grain</title>
 <!-- Home-screen icon (iOS rounds the corners itself, so it is a full square)
      and the browser-tab icon. Both drawn from icons/icon.svg. -->
@@ -39,8 +57,14 @@
   CDN or network failure is catchable: Backend.connect() checks window.supabase
   and falls back to the "Couldn't connect" screen. A failed module import would
   instead abort the whole app before anything renders.
+
+  Pinned to an exact version with an integrity hash: the browser refuses the
+  file if the CDN ever serves anything else. To update, change the version
+  here and in the CSP above, and the hash (README → Security).
 -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
+        integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O"
+        crossorigin="anonymous"></script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
