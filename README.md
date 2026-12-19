@@ -121,6 +121,7 @@ src/
     detail.js       Recipe detail, "Cooked" button + rating form
     checkin.js      "How are you today?" — the patient's daily check-in
     reminder.js     Account page (patients): check-in time + notifications
+    tour.js         Guided tour for a new patient (texts in STEPS), replayable from the account
     ingredients.js  Account page (admins): how eaten ingredients were matched, corrections
     notifications.js  Account page: recipes waiting for the patient's rating
     members.js      Account page (admins): let people in, decline, remove access
@@ -142,6 +143,8 @@ db/
   migrate-009-ratings-without-tolerance.sql  Drops tolerance from ratings (deletes those answers)
   migrate-010-private-checkins.sql  Makes the daily check-ins readable by the patient only
   migrate-011-shopping-left-out.sql  Ingredients left off the shopping list ("have that already")
+  migrate-012-service-role-grants.sql  Table privileges the daily-checkin function needs
+  migrate-013-tour.sql  Remembers who has seen the guided tour (members.tour_done_at)
 docs/
   architecture.md   How the pieces fit together
 ```

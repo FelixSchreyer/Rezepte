@@ -27,5 +27,6 @@ export var state = {
   activeTags: {},        // tag -> true
   tagMenuOpen: false,    // tag filter dropdown
   search: "",
-  modal: null            // {type: 'onboarding'|'add'|'detail'|'account'|'shopping'|'checkin', ...}
+  modal: null,           // {type: 'onboarding'|'add'|'detail'|'account'|'shopping'|'checkin', ...}
+  tour: null             // {step, recipeId}: the guided tour, while it runs (see ui/tour.js)
 };

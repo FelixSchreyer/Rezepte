@@ -20,6 +20,7 @@ create table if not exists public.members (
   current_phase text,      -- a patient's status ("How I'm doing"), and when it was set
   current_phase_at bigint,
   checkin_time text,       -- a patient's daily check-in reminder, local "HH:MM" (null = 20:00)
+  tour_done_at bigint,     -- when this person finished or skipped the guided tour (null = not yet)
   joined_at bigint,
   created_at timestamptz not null default now()
 );
@@ -283,7 +284,7 @@ revoke all on public.members, public.recipes, public.ratings, public.shopping_it
 
 grant usage on schema public to authenticated;
 grant select, insert on public.members to authenticated;
-grant update (name, role, last_phase, last_phase_at, current_phase, current_phase_at, checkin_time) on public.members to authenticated;
+grant update (name, role, last_phase, last_phase_at, current_phase, current_phase_at, checkin_time, tour_done_at) on public.members to authenticated;
 grant select, insert on public.recipes to authenticated;
 grant update (title, phases, tags, ingredients, instructions, prep_minutes, servings, photo_path) on public.recipes to authenticated;
 grant delete on public.recipes to authenticated;
@@ -294,6 +295,12 @@ grant update (cooked_at) on public.cook_events to authenticated;
 grant select, insert, update on public.checkins to authenticated;
 grant select, insert, update on public.ingredient_matches to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
+-- The daily-checkin Edge Function runs as service_role. That role skips RLS
+-- but still needs table privileges, which not every project grants it.
+grant usage on schema public to service_role;
+grant select, update, delete on public.push_subscriptions to service_role;
+grant select on public.members, public.checkins to service_role;
 
 revoke execute on function public.set_member_status(uuid, text) from public, anon;
 grant execute on function public.set_member_status(uuid, text) to authenticated;

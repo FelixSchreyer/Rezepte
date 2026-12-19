@@ -86,7 +86,7 @@ describe("MockBackend — profiles", function () {
     expect(p).toEqual({
       id: uid, email: "jo@example.com", name: "Jo", role: "member",
       status: "pending", isAdmin: false, joinedAt: 42, lastPhase: null,
-      lastPhaseAt: 0, currentPhase: null, currentPhaseAt: 0, checkinTime: null
+      lastPhaseAt: 0, currentPhase: null, currentPhaseAt: 0, checkinTime: null, tourDoneAt: 0
     });
   });
 
@@ -335,7 +335,8 @@ describe("MockBackend — quick fill", function () {
     var res = await MockBackend.structureRecipe("Rice congee\n200 g rice\n1 chicken breast\nSimmer for 60 minutes.", ["Low-fiber"]);
     expect(res.title).toBe("Rice congee");
     expect(res.ingredients).toEqual(["200 g rice", "1 chicken breast"]);
-    expect(res.instructions).toBe("1. Simmer for 60 minutes.");
+    expect(res.steps).toEqual(["Simmer for 60 minutes."]);
+    expect(res.instructions).toBe("Simmer for 60 minutes.");
     expect(res.prepMinutes).toBe(60);
     expect(res.tags).toEqual([]);
   });
@@ -343,6 +344,7 @@ describe("MockBackend — quick fill", function () {
   it("answers a photos-only request with a filled sample", async function () {
     var res = await MockBackend.structureRecipe("", [], [new Blob(["x"], { type: "image/jpeg" })]);
     expect(res.ingredients.length > 0).toBe(true);
+    expect(res.steps.length > 0).toBe(true);
     expect(typeof res.instructions).toBe("string");
   });
 
@@ -577,6 +579,11 @@ describe("MockBackend — cooked and check-ins", function () {
   it("saves the reminder time on the member", async function () {
     await MockBackend.setCheckinTime(ALEX, "21:30");
     expect((await MockBackend.fetchProfile(ALEX)).checkinTime).toBe("21:30");
+  });
+
+  it("remembers when the guided tour was done", async function () {
+    await MockBackend.setTourDone(ALEX, 4242);
+    expect((await MockBackend.fetchProfile(ALEX)).tourDoneAt).toBe(4242);
   });
 
   it("drops a recipe's cook events when it is deleted", async function () {

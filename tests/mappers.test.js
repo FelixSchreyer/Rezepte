@@ -13,11 +13,11 @@ describe("mapMember", function () {
     expect(mapMember({
       id: "u1", email: "a@x.org", name: "Alex", role: "patient", status: "approved", is_admin: true,
       joined_at: 1700000000000, last_phase: "moderate", last_phase_at: 5,
-      current_phase: "severe", current_phase_at: 6, checkin_time: "21:30"
+      current_phase: "severe", current_phase_at: 6, checkin_time: "21:30", tour_done_at: 7
     })).toEqual({
       id: "u1", email: "a@x.org", name: "Alex", role: "patient", status: "approved", isAdmin: true,
       joinedAt: 1700000000000, lastPhase: "moderate", lastPhaseAt: 5,
-      currentPhase: "severe", currentPhaseAt: 6, checkinTime: "21:30"
+      currentPhase: "severe", currentPhaseAt: 6, checkinTime: "21:30", tourDoneAt: 7
     });
   });
 

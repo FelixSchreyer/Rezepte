@@ -204,7 +204,8 @@ export const MockBackend = {
       lastPhaseAt: 0,
       currentPhase: null,
       currentPhaseAt: 0,
-      checkinTime: null
+      checkinTime: null,
+      tourDoneAt: 0
     };
     write(db);
     emit("members");
@@ -351,7 +352,8 @@ export const MockBackend = {
       return later({
         title: "Scanned recipe (mock)",
         ingredients: ["200 g white rice", "1 chicken breast", "1 L water"],
-        instructions: "1. Simmer the rice in the water for an hour.\n2. Poach the chicken in it for the last 20 minutes.",
+        steps: ["Simmer the rice in the water for an hour.", "Poach the chicken in it for the last 20 minutes."],
+        instructions: "Simmer the rice in the water for an hour.\n\nPoach the chicken in it for the last 20 minutes.",
         prepMinutes: 70,
         servings: 4,
         tags: []
@@ -372,10 +374,12 @@ export const MockBackend = {
     });
     var minutes = /(\d+)\s*(min|minuten|minutes)\b/i.exec(text || "");
     var lower = (text || "").toLowerCase();
+    steps = steps.map(function (s) { return s.replace(/^\d+\.\s*/, ""); });
     return later({
       title: title,
       ingredients: ingredients,
-      instructions: steps.map(function (s, i) { return (i + 1) + ". " + s.replace(/^\d+\.\s*/, ""); }).join("\n"),
+      steps: steps,
+      instructions: steps.join("\n\n"),
       prepMinutes: minutes ? Number(minutes[1]) : null,
       servings: (function () { var s = /serves\s+(\d+)|(\d+)\s+(people|persons|servings|personen)/i.exec(text || ""); return s ? Number(s[1] || s[2]) : null; })(),
       tags: (tags || []).filter(function (t) { return lower.indexOf(t.toLowerCase()) !== -1; })
@@ -486,6 +490,15 @@ export const MockBackend = {
     var db = read();
     if (!db.members[uid]) return failLater("no members row to update");
     db.members[uid].checkinTime = time;
+    write(db);
+    emit("members");
+    return later();
+  },
+
+  setTourDone: function (uid, at) {
+    var db = read();
+    if (!db.members[uid]) return failLater("no members row to update");
+    db.members[uid].tourDoneAt = at;
     write(db);
     emit("members");
     return later();

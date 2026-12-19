@@ -1,0 +1,58 @@
+/* The guided tour (src/ui/tour.js): a dimmed page with the target cut out,
+   and a speech bubble next to it. Above the header and every modal. */
+
+.tour {
+  position: fixed; inset: 0;
+  z-index: 200;
+}
+
+/* The cut-out: a transparent box whose huge shadow dims everything else.
+   Placed over the target by tour.js; without a target it covers nothing
+   and the whole layer is dimmed instead. */
+.tour-spot {
+  position: fixed;
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: 0 0 0 200vmax rgba(20, 24, 15, 0.6);
+  pointer-events: none;
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.tour-spot::after {
+  content: ""; position: absolute; inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tour-spot.none { left: 50%; top: 50%; width: 0; height: 0; transition: none; }
+.tour-spot.none::after { display: none; }
+
+.tour-bubble {
+  position: fixed;
+  width: min(340px, calc(100vw - 32px));
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: calc(var(--radius) + 4px);
+  padding: 16px 18px 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  animation: tour-in 0.2s ease;
+}
+.tour-bubble.settled { animation: none; }
+.tour-bubble.centered {
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  animation: none;
+}
+@keyframes tour-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.tour-count { font-size: 12px; color: var(--ink-faint); font-weight: 600; letter-spacing: 0.02em; }
+.tour-title { font-family: var(--serif); font-size: 19px; margin: 4px 0 6px; }
+.tour-text { margin: 0 0 14px; font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); }
+
+.tour-actions { display: flex; gap: 8px; align-items: center; }
+.tour-actions .tour-skip { margin-right: auto; padding-left: 0; }
+.tour-actions .btn-ghost:first-child:not(.tour-skip) { margin-right: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot, .tour-bubble { transition: none; animation: none; }
+}

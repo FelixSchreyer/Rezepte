@@ -4,9 +4,9 @@
 // recipe (`m.editId`, see openEditRecipe), minus the quick fill and photo.
 
 import { PHASES } from "../config.js";
-import { state } from "../state.js";
+import { state, root } from "../state.js";
 import { el } from "../lib/dom.js";
-import { allTags, recipePhases } from "../lib/recipes.js";
+import { allTags, recipePhases, instructionSteps, joinSteps } from "../lib/recipes.js";
 import { Backend } from "../backend/index.js";
 import { closeModal, openDetail, renderModalInPlace } from "./modal.js";
 import { photoPicker } from "./photo-picker.js";
@@ -88,12 +88,7 @@ export function renderAddForm(m) {
   ingField.appendChild(ingArea);
   wrap.appendChild(ingField);
 
-  var instField = el("label", { class: "field" }, [ el("span", { class: "lbl" }, [document.createTextNode("Instructions "), el("span", { class: "hint", text: "— optional" })]) ]);
-  var instArea = el("textarea", { attrs: { placeholder: "Step by step…" } });
-  instArea.value = m.instructions;
-  instArea.addEventListener("input", function(e){ m.instructions = e.target.value; });
-  instField.appendChild(instArea);
-  wrap.appendChild(instField);
+  wrap.appendChild(renderStepFields(m));
 
   var prepField = el("label", { class: "field" }, [ el("span", { class: "lbl" }, [document.createTextNode("Prep time in minutes "), el("span", { class: "hint", text: "— optional" })]) ]);
   var prepInput = el("input", { attrs: { type: "number", min: "0", placeholder: "20" } });
@@ -120,6 +115,56 @@ export function renderAddForm(m) {
     on: { click: function(){ if (!m.saving) submitAddRecipe(m); } }
   }));
   return wrap;
+}
+
+// Instructions, one field per step (m.steps). Enter in a step starts the
+// next one right after it (Shift+Enter is a line break within the step);
+// Backspace in an empty step removes it. Saved as one text, a step per
+// paragraph (joinSteps), so the stored recipe doesn't change shape.
+function renderStepFields(m) {
+  if (!m.steps) m.steps = instructionSteps(m.instructions);
+  if (!m.steps.length) m.steps.push("");
+
+  function focusStep(i) {
+    renderModalInPlace();
+    var area = root.querySelector('.step-field textarea[data-step="' + i + '"]');
+    if (area) { area.focus(); area.setSelectionRange(area.value.length, area.value.length); }
+  }
+
+  var field = el("div", { class: "field" }, [
+    el("span", { class: "lbl" }, [ document.createTextNode("Steps "), el("span", { class: "hint", text: "— optional, Enter starts the next step" }) ])
+  ]);
+  var list = el("ol", { class: "step-fields" });
+  m.steps.forEach(function(text, i){
+    var area = el("textarea", { attrs: { rows: "2", placeholder: i === 0 ? "e.g. Rinse the rice until the water runs clear." : "Next step…", "aria-label": "Step " + (i + 1), "data-step": String(i) } });
+    area.value = text;
+    area.addEventListener("input", function(e){ m.steps[i] = e.target.value; });
+    area.addEventListener("keydown", function(e){
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        m.steps.splice(i + 1, 0, "");
+        focusStep(i + 1);
+      } else if (e.key === "Backspace" && !area.value && m.steps.length > 1) {
+        e.preventDefault();
+        m.steps.splice(i, 1);
+        focusStep(Math.max(0, i - 1));
+      }
+    });
+    list.appendChild(el("li", { class: "step-field" }, [
+      el("span", { class: "step-field-num", attrs: { "aria-hidden": "true" }, text: String(i + 1) }),
+      area,
+      m.steps.length > 1 ? el("button", { class: "step-field-remove", attrs: { type: "button", "aria-label": "Remove step " + (i + 1) }, text: "✕", on: { click: function(){
+        m.steps.splice(i, 1);
+        renderModalInPlace();
+      } } }) : null
+    ]));
+  });
+  field.appendChild(list);
+  field.appendChild(el("button", { class: "btn btn-sm step-add", attrs: { type: "button" }, text: "+ Add step", on: { click: function(){
+    m.steps.push("");
+    focusStep(m.steps.length - 1);
+  } } }));
+  return field;
 }
 
 // Free text (typed, or dictated with the keyboard's microphone) and/or
@@ -196,7 +241,10 @@ export function quickFill(m) {
     // model had nothing for. Tags are added, never removed; phases stay.
     if (res.title) m.title = res.title;
     if (res.ingredients && res.ingredients.length) m.ingredients = res.ingredients.join("\n");
-    if (res.instructions) m.instructions = res.instructions;
+    // The Edge Function answers with `steps`; an older deployment only with
+    // `instructions` as numbered lines, which instructionSteps() takes apart.
+    var steps = Array.isArray(res.steps) && res.steps.length ? res.steps : instructionSteps(res.instructions);
+    if (steps.length) m.steps = steps.slice();
     if (res.prepMinutes) m.prepMinutes = String(res.prepMinutes);
     if (res.servings) m.servings = String(res.servings);
     (res.tags || []).forEach(function(t){ m.tags[t] = true; });
@@ -262,7 +310,7 @@ export function submitAddRecipe(m) {
     phases: phases,
     tags: tags,
     ingredients: ingredients,
-    instructions: m.instructions.trim(),
+    instructions: m.steps ? joinSteps(m.steps) : (m.instructions || "").trim(),
     prepMinutes: m.prepMinutes ? Number(m.prepMinutes) : null,
     servings: Math.max(1, Math.min(50, Math.round(Number(m.servings)) || 2))
   };

@@ -12,6 +12,7 @@ import { renderPhaseStatus, renderFilterBar } from "./filters.js";
 import { renderGrid, shelfScrollPositions, restoreShelfScroll } from "./grid.js";
 import { renderModal, snapshotModal, restoreModal } from "./modal.js";
 import { syncHistory } from "./navigation.js";
+import { renderTour, afterTourDrawn } from "./tour.js";
 
 export function render() {
   draw();
@@ -54,6 +55,11 @@ function draw() {
   if (state.modal) {
     root.appendChild(renderModal());
     restoreModal(modalSnap);
+  }
+  // The guided tour lies over everything, modal included (see tour.js).
+  if (state.tour) {
+    root.appendChild(renderTour());
+    afterTourDrawn();
   }
 }
 

@@ -4,7 +4,7 @@
 import { PHASE_MAP } from "../config.js";
 import { state } from "../state.js";
 import { el, sinceLabel } from "../lib/dom.js";
-import { ratingsFor, ratingSummary, starString, recipePhases } from "../lib/recipes.js";
+import { ratingsFor, ratingSummary, starString, recipePhases, instructionSteps } from "../lib/recipes.js";
 import { Backend } from "../backend/index.js";
 import { closeModal, openEditRecipe, renderModalInPlace } from "./modal.js";
 import { photoPicker } from "./photo-picker.js";
@@ -35,16 +35,6 @@ function fact(iconName, text) {
   var i = el("span", { class: "detail-fact-icon", attrs: { "aria-hidden": "true" } });
   i.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[iconName] + '</svg>';
   return el("span", { class: "detail-fact" }, [ i, document.createTextNode(text) ]);
-}
-
-// Steps are the paragraphs of the instructions (split on blank lines); a
-// text without blank lines but with several lines is split on those.
-export function instructionSteps(text) {
-  var t = (text || "").trim();
-  if (!t) return [];
-  var parts = t.split(/\n\s*\n/);
-  if (parts.length === 1) parts = t.split(/\n/);
-  return parts.map(function(s){ return s.trim(); }).filter(Boolean);
 }
 
 export function renderDetail(m) {
@@ -273,7 +263,7 @@ var COOK_NOTE_MS = 8000;
 
 function renderCookControl(m, r) {
   var box = el("div", { class: "detail-cook" });
-  var btn = el("button", { class: "btn cook-btn", attrs: { type: "button", title: "Tap when it's cooked · hold to pick a time" }, text: "✓ Cooked" });
+  var btn = el("button", { class: "btn cook-btn", attrs: { type: "button", "data-tour": "cooked", title: "Tap when it's cooked · hold to pick a time" }, text: "✓ Cooked" });
   if (m.cookBusy) btn.setAttribute("disabled", "");
   attachLongPress(btn, function(){ logCooked(m, r, Date.now()); }, function(){ openCookPicker(m, null, Date.now()); });
   box.appendChild(btn);

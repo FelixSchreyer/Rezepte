@@ -97,7 +97,7 @@ export function renderCard(r) {
   var primaryPhase = earliest || PHASES[4];
   var card = el("button", {
     class: "card",
-    attrs: { type: "button", style: "" },
+    attrs: { type: "button", style: "", "data-tour": "recipe-card" },
     style: "border-left-color:" + primaryPhase.color,
     on: { click: function(){ openDetail(r.id); } }
   });

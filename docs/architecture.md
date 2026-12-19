@@ -75,7 +75,8 @@ setMemberStatus(uid, status)       -> Promise<void>   (admins only)
 uploadPhoto(uid, blob)             -> Promise<path>
 photoUrls(paths)                   -> Promise<{ path: url }>
 setRecipePhoto(recipeId, path)     -> Promise<void>
-structureRecipe(text, tags, images) -> Promise<{ title, ingredients, instructions, prepMinutes, servings, tags }>
+structureRecipe(text, tags, images) -> Promise<{ title, ingredients, steps, instructions, prepMinutes, servings, tags }>
+                                      (steps: string[]; instructions = the same as one text, for older apps)
 onShopping(cb)                     -> unsubscribe();  cb(Array)
 setShoppingPeople(recipeId, people, uid) | removeFromShopping(recipeId) | clearShopping()
 tidyShoppingList(lines)            -> Promise<string[]>
@@ -267,6 +268,14 @@ client. The function refuses anyone who is not an approved member, caps the
 input size, asks Gemini for JSON against a schema, and re-validates what
 comes back (tags only from the list the app sent). The mock answers with a
 crude line-based guess so the flow works without a key.
+
+Steps come back as a list, one entry per step, and fill the form's step
+fields. The form edits instructions one field per step but saves them as one
+text, a step per paragraph (`joinSteps()` / `instructionSteps()` in
+`lib/recipes.js`), so the `recipes` table is unchanged. Reading splits on
+blank lines, falls back to single lines, and drops a leading "1." or bullet;
+an old recipe written as one paragraph stays one step until someone splits
+it while editing.
 
 ## Shopping list
 

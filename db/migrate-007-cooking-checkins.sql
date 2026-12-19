@@ -122,6 +122,7 @@ end $$;
 --     select net.http_post(
 --       url := 'https://akuqozjsbrayrveflksy.supabase.co/functions/v1/daily-checkin',
 --       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
---       body := '{}'::jsonb
+--       body := '{}'::jsonb,
+--       timeout_milliseconds := 30000   -- the 5 s default is too short; the reply is lost
 --     );
 --   $$);

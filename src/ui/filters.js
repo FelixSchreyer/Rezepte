@@ -99,7 +99,7 @@ export function renderPhasePicker() {
 
 export function renderPhaseDropdown() {
   var current = state.activePhase ? PHASE_MAP[state.activePhase] : null;
-  var dropdown = el("div", { class: "phase-dropdown" });
+  var dropdown = el("div", { class: "phase-dropdown", attrs: { "data-tour": "phase" } });
   dropdown.appendChild(el("span", { class: "phase-dropdown-dot", style: "background:" + (current ? current.color : "var(--ink-faint)") }));
 
   var select = el("select", { attrs: { "aria-label": "Filter by phase" } });
@@ -183,7 +183,7 @@ document.addEventListener("keydown", function(e){
 });
 
 export function renderSearch() {
-  var wrap = el("div", { class: "search-wrap" });
+  var wrap = el("div", { class: "search-wrap", attrs: { "data-tour": "search" } });
   var input = el("input", { attrs: { type: "text", placeholder: "Search recipes or ingredients…", value: state.search, "aria-label": "Search recipes" } });
   input.value = state.search;
   input.addEventListener("input", function(e){

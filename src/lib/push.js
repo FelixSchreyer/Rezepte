@@ -14,7 +14,7 @@ export function isStandalone() {
 }
 
 // iPadOS reports itself as a Mac, but a Mac has no touch screen.
-function isIos() {
+export function isIos() {
   return /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }

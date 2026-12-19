@@ -19,7 +19,7 @@ export function renderCartButton() {
   var icon = el("span", { class: "cart-icon", attrs: { "aria-hidden": "true" } });
   icon.innerHTML = CART_SVG;
   return el("button", {
-    class: "cart-btn", attrs: { type: "button", "aria-label": label, title: label },
+    class: "cart-btn", attrs: { type: "button", "aria-label": label, title: label, "data-tour": "shopping" },
     on: { click: openShopping }
   }, [
     icon,
@@ -33,7 +33,7 @@ export function renderProfileChip() {
   var count = accountBadgeCount();
   var label = "Account" + (count ? " — " + count + " waiting for you" : "");
   return el("button", {
-    class: "profile-chip", attrs: { type: "button", "aria-label": label, title: label },
+    class: "profile-chip", attrs: { type: "button", "aria-label": label, title: label, "data-tour": "account" },
     on: { click: function(){ openAccount("menu"); } }
   }, [
     el("span", { class: "dot", text: initials(me.name) }),
@@ -53,7 +53,7 @@ export function renderHeader() {
         el("span", { class: "brand-name", text: "Bug & Bear" })
       ]),
       el("div", { class: "top-actions" }, [
-        el("button", { class: "btn btn-primary add-btn", attrs: { type: "button", "aria-label": "Add recipe" }, on: { click: openAddRecipe } }, [
+        el("button", { class: "btn btn-primary add-btn", attrs: { type: "button", "aria-label": "Add recipe", "data-tour": "add-recipe" }, on: { click: openAddRecipe } }, [
           document.createTextNode("+"),
           el("span", { class: "btn-label", text: " Add recipe" })
         ]),

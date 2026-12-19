@@ -4,6 +4,27 @@
 import { BASE_TAGS, PHASES } from "../config.js";
 import { state } from "../state.js";
 
+// Instructions are stored as one text, a step per paragraph (joinSteps).
+// Reading them back: split on blank lines; a text without blank lines but
+// with several lines (e.g. an older AI answer, "1. …\n2. …") is split on
+// those. A leading "1.", "2)", "Step 3:" or bullet is dropped — the detail
+// view numbers the steps itself. A single paragraph stays one step. The
+// prefix must be followed by a space, so "1.5 l water" or "2-3 minutes"
+// keep their numbers.
+var STEP_PREFIX = /^\s*(?:step\s*\d+\s*[.):]?|\d+\s*[.)]|[-•*])\s+/i;
+
+export function instructionSteps(text) {
+  var t = (text || "").trim();
+  if (!t) return [];
+  var parts = t.split(/\n\s*\n/);
+  if (parts.length === 1) parts = t.split(/\n/);
+  return parts.map(function(s){ return s.trim().replace(STEP_PREFIX, "").trim(); }).filter(Boolean);
+}
+
+export function joinSteps(steps) {
+  return (steps || []).map(function(s){ return (s || "").trim(); }).filter(Boolean).join("\n\n");
+}
+
 // Phases are ordered strictest → most relaxed, so a recipe that works in one
 // phase also works in every later one. A recipe's effective phases are its
 // earliest stored phase and everything after it — this also covers older

@@ -7,7 +7,32 @@
 
 import { describe, it, expect } from "./harness.js";
 import { state } from "../src/state.js";
-import { allTags, ratingsFor, ratingSummary, filteredRecipes, pendingRatings, starString, recipePhases, suitsPhase } from "../src/lib/recipes.js";
+import { allTags, ratingsFor, ratingSummary, filteredRecipes, pendingRatings, starString, recipePhases, suitsPhase, instructionSteps, joinSteps } from "../src/lib/recipes.js";
+
+describe("instructionSteps", function () {
+  it("splits on blank lines, or on lines when there are none", function () {
+    expect(instructionSteps("One.\n\nTwo.\n\n\nThree.")).toEqual(["One.", "Two.", "Three."]);
+    expect(instructionSteps("One.\nTwo.")).toEqual(["One.", "Two."]);
+    expect(instructionSteps("  ")).toEqual([]);
+  });
+
+  it("drops the numbering an AI answer or a pasted recipe brings along", function () {
+    expect(instructionSteps("1. Rinse.\n2) Simmer.\nStep 3: Serve.\n- Salt.")).toEqual(["Rinse.", "Simmer.", "Serve.", "Salt."]);
+  });
+
+  it("keeps amounts at the start of a step", function () {
+    expect(instructionSteps("1.5 l water to the boil.\n\n2-3 minutes on each side.")).toEqual(["1.5 l water to the boil.", "2-3 minutes on each side."]);
+  });
+
+  it("keeps a single paragraph as one step", function () {
+    expect(instructionSteps("Simmer. Then salt. Serve.")).toEqual(["Simmer. Then salt. Serve."]);
+  });
+
+  it("joins steps back with blank lines, dropping empty ones", function () {
+    expect(joinSteps(["Rinse.", " ", "Simmer.\nGently."])).toBe("Rinse.\n\nSimmer.\nGently.");
+    expect(instructionSteps(joinSteps(["Rinse.", "Simmer.\nGently."]))).toEqual(["Rinse.", "Simmer.\nGently."]);
+  });
+});
 
 function setState(patch) {
   state.recipes = [];

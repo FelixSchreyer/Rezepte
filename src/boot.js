@@ -12,6 +12,7 @@ import { render } from "./ui/app.js";
 import { openCheckin } from "./ui/modal.js";
 import { isPatient } from "./lib/checkins.js";
 import { onReminderTap } from "./lib/push.js";
+import { maybeStartTour } from "./ui/tour.js";
 
 // Members are subscribed as soon as someone is signed in: a pending member
 // can see their own row, and that is how they notice being approved.
@@ -42,6 +43,9 @@ export function syncSubscriptions() {
       state.recipes = recipes;
       render();
       loadPhotoUrls();
+      // A new patient's first look at the app: the guided tour, once the
+      // recipes it points at are there (see ui/tour.js).
+      maybeStartTour();
     }));
     unsubscribers.push(Backend.onRatings(function (ratings) {
       state.ratings = ratings;
@@ -171,6 +175,7 @@ export async function signOut() {
   state.activeTags = {};
   state.search = "";
   state.modal = null;
+  state.tour = null;
   state.auth = { mode: "signin", email: "", password: "", error: "", busy: false };
   render();
 }

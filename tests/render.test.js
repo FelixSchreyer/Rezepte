@@ -11,8 +11,8 @@ import { render } from "../src/ui/app.js";
 import { goBack } from "../src/ui/navigation.js";
 import { SEED_RECIPES } from "../src/backend/seed.js";
 import { openCheckin } from "../src/ui/modal.js";
-import { instructionSteps } from "../src/ui/detail.js";
 import { Backend } from "../src/backend/index.js";
+import { tourSteps, startTour, goToStep, endTour, maybeStartTour } from "../src/ui/tour.js";
 import { dayKey, shiftDay } from "../src/lib/checkins.js";
 
 var TODAY = dayKey(Date.now());
@@ -41,6 +41,7 @@ function setState(patch) {
   state.photoUrls = {};
   state.search = "";
   state.modal = null;
+  state.tour = null;
   Object.keys(patch || {}).forEach(function (k) { state[k] = patch[k]; });
 }
 
@@ -290,9 +291,6 @@ describe("render — recipe detail layout", function () {
   function detail() { return { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" }; }
 
   it("splits the instructions into numbered steps", function () {
-    expect(instructionSteps("One.\n\nTwo.\n\n\nThree.")).toEqual(["One.", "Two.", "Three."]);
-    expect(instructionSteps("One.\nTwo.")).toEqual(["One.", "Two."]);
-    expect(instructionSteps("  ")).toEqual([]);
     setState({ recipes: SEED_RECIPES, modal: detail() });
     render();
     expect(root.querySelectorAll(".step-list li")).toHaveLength(3);
@@ -527,7 +525,7 @@ describe("render — account panel", function () {
     var admin = profile({ isAdmin: true });
     setState({ myProfile: admin, members: { "mock-user-alex": admin }, modal: account("menu") });
     render();
-    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Ingredients", "Current phase", "Your details", "Daily reminder", "Sign out"]);
+    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Ingredients", "Current phase", "Your details", "Daily reminder", "Replay the tour", "Sign out"]);
   });
 
   it("offers a plain member only their details and sign-out", function () {
@@ -700,6 +698,43 @@ describe("render — modals", function () {
     expect(root.querySelectorAll(".quick-fill .photo-pick")).toHaveLength(0);
   });
 
+  it("edits a recipe's instructions one field per step", function () {
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
+    render();
+    Array.from(root.querySelectorAll(".overlay button")).filter(function (b) { return b.textContent === "Edit recipe"; })[0].click();
+    var fields = root.querySelectorAll(".step-field textarea");
+    expect(fields).toHaveLength(3);
+    expect(fields[0].value).toBe("Rinse the rice until the water runs clear.");
+  });
+
+  it("starts the next step on Enter, and drops an emptied one on Backspace", function () {
+    setState({ recipes: SEED_RECIPES, modal: { type: "add", title: "", phase: "", tags: {}, customTagInput: "", ingredients: "", steps: ["Rinse."], prepMinutes: "", photoBlob: null, photoPreview: "", saving: false, error: "", freeText: "", scans: [], filling: false, filled: false, fillError: "" } });
+    render();
+    root.querySelector(".step-field textarea").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(state.modal.steps).toEqual(["Rinse.", ""]);
+    expect(root.querySelectorAll(".step-field textarea")).toHaveLength(2);
+    root.querySelectorAll(".step-field textarea")[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+    expect(state.modal.steps).toEqual(["Rinse."]);
+  });
+
+  it("fills the steps from the quick fill — new answer or an older function's numbered text", async function () {
+    var real = Backend.structureRecipe;
+    function fillWith(res) {
+      Backend.structureRecipe = function () { return Promise.resolve(res); };
+      var m = { type: "add", title: "", phase: "", tags: {}, customTagInput: "", ingredients: "", steps: [""], prepMinutes: "", photoBlob: null, photoPreview: "", saving: false, error: "", freeText: "Soup", scans: [], filling: false, filled: false, fillError: "" };
+      setState({ recipes: SEED_RECIPES, modal: m });
+      render();
+      Array.from(root.querySelectorAll(".overlay button")).filter(function (b) { return b.textContent === "Fill in the form"; })[0].click();
+      return new Promise(function (resolve) { setTimeout(function () { resolve(m); }, 0); });
+    }
+    try {
+      var a = await fillWith({ title: "Soup", ingredients: ["leek"], steps: ["Chop.", "Simmer."], tags: [] });
+      expect(a.steps).toEqual(["Chop.", "Simmer."]);
+      var b = await fillWith({ title: "Soup", ingredients: ["leek"], instructions: "1. Chop.\n2. Simmer.", tags: [] });
+      expect(b.steps).toEqual(["Chop.", "Simmer."]);
+    } finally { Backend.structureRecipe = real; }
+  });
+
   it("opens onboarding, without recursing, when the profile is missing", function () {
     // render() opens onboarding when there is no profile. It used to do that
     // through a helper that called render() straight back. Guard against that pair
@@ -817,5 +852,113 @@ describe("render — ratings are for everyone", function () {
     expect(root.querySelectorAll(".star-picker")).toHaveLength(1);
     expect(root.querySelectorAll(".overlay textarea")).toHaveLength(1);
     expect(root.textContent.indexOf("tolerated")).toBe(-1);
+  });
+});
+
+describe("render — guided tour", function () {
+  // endTour() saves "seen" through the Backend; keep that off the network.
+  function withTourDone(fn) {
+    var real = Backend.setTourDone, calls = [];
+    Backend.setTourDone = function (uid, at) { calls.push([uid, at]); return Promise.resolve(); };
+    try { fn(calls); } finally { Backend.setTourDone = real; }
+  }
+  function clearLocal() {
+    try { localStorage.removeItem("gg-tour-done-mock-user-alex"); } catch (e) { /* no storage */ }
+  }
+
+  it("starts at the welcome step, centred, over the app", function () {
+    setState({ recipes: SEED_RECIPES });
+    startTour();
+    expect(root.querySelectorAll(".app")).toHaveLength(1);
+    expect(root.querySelectorAll(".tour")).toHaveLength(1);
+    expect(root.querySelector(".tour-title").textContent).toBe(tourSteps()[0].title);
+    expect(root.querySelector(".tour-bubble").classList.contains("centered")).toBe(true);
+    expect(root.querySelector(".tour-count").textContent).toBe("1 / " + tourSteps().length);
+  });
+
+  it("finds every target it points at on the page", function () {
+    setState({ recipes: SEED_RECIPES });
+    startTour();
+    tourSteps().forEach(function (step, i) {
+      goToStep(i);
+      if (step.target) expect(!!root.querySelector(step.target)).toBe(true);
+    });
+  });
+
+  it("opens the first recipe for the Cooked step and closes it again", function () {
+    setState({ recipes: SEED_RECIPES });
+    startTour();
+    var cooked = tourSteps().findIndex(function (s) { return s.recipe; });
+    goToStep(cooked);
+    expect(state.modal.type).toBe("detail");
+    expect(root.querySelectorAll('[data-tour="cooked"]')).toHaveLength(1);
+    goToStep(cooked + 1);
+    expect(state.modal).toBeNull();
+  });
+
+  it("falls back to a centred bubble when there are no recipes", function () {
+    setState({ recipes: [] });
+    startTour();
+    goToStep(tourSteps().findIndex(function (s) { return s.recipe; }));
+    expect(state.modal).toBeNull();
+    expect(root.querySelector(".tour-bubble").classList.contains("centered")).toBe(true);
+  });
+
+  it("skipping ends it and saves it as seen", function () {
+    clearLocal();
+    setState({ recipes: SEED_RECIPES });
+    withTourDone(function (calls) {
+      startTour();
+      goToStep(3);
+      root.querySelector(".tour-skip").click();
+      expect(state.tour).toBeNull();
+      expect(root.querySelectorAll(".tour")).toHaveLength(0);
+      expect(calls).toHaveLength(1);
+      expect(calls[0][0]).toBe("mock-user-alex");
+      expect(state.myProfile.tourDoneAt > 0).toBe(true);
+    });
+    clearLocal();
+  });
+
+  it("the last step can open the daily reminder page", function () {
+    clearLocal();
+    setState({ recipes: SEED_RECIPES });
+    withTourDone(function () {
+      startTour();
+      goToStep(tourSteps().length - 1);
+      root.querySelector(".tour-next").click();
+      expect(state.tour).toBeNull();
+      expect(state.modal.type).toBe("account");
+      expect(state.modal.view).toBe("reminder");
+    });
+    clearLocal();
+  });
+
+  it("doesn't start for a member or a patient who has seen it", function () {
+    setState({ myProfile: { id: "mock-user-sam", name: "Sam", role: "member", status: "approved", joinedAt: 1 }, uid: "mock-user-sam" });
+    maybeStartTour();
+    expect(state.tour).toBeNull();
+    setState({ myProfile: { id: "mock-user-alex", name: "Alex", role: "patient", status: "approved", joinedAt: 1, tourDoneAt: 5 } });
+    maybeStartTour();
+    expect(state.tour).toBeNull();
+  });
+
+  it("offers a replay in a patient's account panel", function () {
+    setState({ modal: { type: "account", view: "menu", name: "", role: "", error: "" } });
+    render();
+    expect(root.querySelector(".overlay").textContent).toContain("Replay the tour");
+    withTourDone(function () { endTour(); });
+  });
+});
+
+describe("render — guided tour, Home Screen step", function () {
+  it("explains adding the app to the Home Screen in a browser tab", function () {
+    setState({ recipes: SEED_RECIPES });
+    startTour();
+    var i = tourSteps().findIndex(function (s) { return s.title === "Keep it on your Home Screen"; });
+    expect(i > 0).toBe(true);
+    goToStep(i);
+    expect(root.querySelector(".tour-text").textContent).toContain("Home Screen");
+    state.tour = null;
   });
 });

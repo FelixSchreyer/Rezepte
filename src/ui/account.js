@@ -27,6 +27,7 @@ import { renderProfileFields } from "./onboarding.js";
 import { renderReminder } from "./reminder.js";
 import { renderIngredients } from "./ingredients.js";
 import { renderPhasePicker } from "./filters.js";
+import { startTour } from "./tour.js";
 import { PHASE_MAP } from "../config.js";
 
 var ICONS = {
@@ -36,6 +37,7 @@ var ICONS = {
   ingredients: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   phase: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  tour: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   signout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
 };
@@ -123,6 +125,7 @@ function renderMenu() {
   }
   settings.push(row("person", "Your details", 0, "details"));
   if (me.role === "patient") settings.push(row("clock", "Daily reminder", 0, "reminder"));
+  if (me.role === "patient") settings.push(actionRow("tour", "Replay the tour", 0, startTour));
   wrap.appendChild(group(settings));
 
   wrap.appendChild(group([

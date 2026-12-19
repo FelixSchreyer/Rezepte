@@ -17,7 +17,8 @@ export function mapMember(row) {
     lastPhaseAt: row.last_phase_at || 0,
     currentPhase: row.current_phase || null,
     currentPhaseAt: row.current_phase_at || 0,
-    checkinTime: row.checkin_time || null
+    checkinTime: row.checkin_time || null,
+    tourDoneAt: row.tour_done_at || 0
   };
 }
 

@@ -43,13 +43,16 @@ import { blobToBase64 } from "../lib/photos.js";
  *   removeFromShopping(recipeId) -> Promise<void>
  *   clearShopping()              -> Promise<void>
  *   tidyShoppingList(lines)      -> Promise<string[]>   (LLM; same error codes as below)
- *   structureRecipe(text, tags, images) -> Promise<{ title, ingredients, instructions, prepMinutes, servings, tags }>
+ *   structureRecipe(text, tags, images) -> Promise<{ title, ingredients, steps, instructions, prepMinutes, servings, tags }>
+ *                                   (steps: string[]; an older function deployment sends only
+ *                                   instructions, as numbered lines)
  *                                   images: JPEG Blobs of a printed/handwritten recipe (optional, up to 3)
  *                                   (rejects with .code "rate" | "busy" | "large" | "missing" | "denied" | "failed")
  *   upsertRating(recipeId, uid, data) -> Promise<void>
  *   saveFilterState(uid, { lastPhase, lastPhaseAt }) -> Promise<void>
  *   setPhaseStatus(uid, phase | null, at) -> Promise<void>   (a patient's "How I'm doing")
  *   setCheckinTime(uid, "HH:MM")  -> Promise<void>   (when the daily check-in reminder goes out)
+ *   setTourDone(uid, at)         -> Promise<void>   (the guided tour was finished or skipped)
  *   onCookEvents(cb)             -> unsubscribe();  cb(Array<{id, recipeId, cookedAt, cookedBy, ingredients}>)
  *   addCookEvent(recipeId, uid, cookedAt, ingredients) -> Promise<id>
  *                                   (ingredients: the recipe's lines right now, kept as they are)
@@ -406,6 +409,10 @@ export const Backend = (function () {
 
     setCheckinTime: async function (uid, time) {
       check(await sb.from("members").update({ checkin_time: time }).eq("id", uid));
+    },
+
+    setTourDone: async function (uid, at) {
+      check(await sb.from("members").update({ tour_done_at: at }).eq("id", uid));
     },
 
     onCookEvents: function (cb) { return liveTable("cook_events", mapCookEvent, cb); },

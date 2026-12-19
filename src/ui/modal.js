@@ -12,7 +12,7 @@ import { renderAccount } from "./account.js";
 import { renderShopping } from "./shopping.js";
 import { renderCheckin } from "./checkin.js";
 import { attachSwipeBack } from "./navigation.js";
-import { recipePhases } from "../lib/recipes.js";
+import { recipePhases, instructionSteps } from "../lib/recipes.js";
 import { dayKey, isDayKey } from "../lib/checkins.js";
 
 // Editing a recipe sits on top of its detail panel, so closing it goes back
@@ -25,7 +25,7 @@ export function closeModal() {
 }
 
 export function openAddRecipe() {
-  state.modal = { type: "add", title: "", phase: "", tags: {}, customTagInput: "", ingredients: "", instructions: "", prepMinutes: "", servings: "2", photoBlob: null, photoPreview: "", saving: false, error: "", freeText: "", scans: [], filling: false, filled: false, fillError: "" };
+  state.modal = { type: "add", title: "", phase: "", tags: {}, customTagInput: "", ingredients: "", steps: [""], prepMinutes: "", servings: "2", photoBlob: null, photoPreview: "", saving: false, error: "", freeText: "", scans: [], filling: false, filled: false, fillError: "" };
   render();
 }
 // The add form, filled in from a saved recipe. `editId` switches it to
@@ -39,7 +39,7 @@ export function openEditRecipe(recipeId) {
   state.modal = {
     type: "add", editId: r.id,
     title: r.title || "", phase: recipePhases(r)[0] || "", tags: tags, customTagInput: "",
-    ingredients: (r.ingredients || []).join("\n"), instructions: r.instructions || "",
+    ingredients: (r.ingredients || []).join("\n"), steps: instructionSteps(r.instructions),
     prepMinutes: r.prepMinutes ? String(r.prepMinutes) : "", servings: String(r.servings || 2),
     photoBlob: null, photoPreview: "", saving: false, error: "", freeText: "", scans: [], filling: false, filled: false, fillError: ""
   };

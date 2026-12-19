@@ -7,7 +7,8 @@
 // 1. Recipe quick fill (default task)
 //   POST { text?: string, images?: [{ mimeType, data (base64) }], tags: string[] }
 //        text, photos of a printed or handwritten recipe (up to 3 pages), or both
-//   200  { title, ingredients: string[], instructions, prepMinutes, servings, tags: string[] }
+//   200  { title, ingredients: string[], steps: string[], instructions, prepMinutes, servings, tags: string[] }
+//        (instructions = the steps as one text, for app versions from before steps)
 //
 //   The input may be in any language (typed, dictated or photographed); the
 //   fields always come back in English, the language the recipe box is kept
@@ -43,7 +44,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MODELS = (Deno.env.get("GEMINI_MODELS") ?? Deno.env.get("GEMINI_MODEL") ?? DEFAULT_MODEL)
   .split(/[,;\s]+/)
   .map((m) => m.trim().replace(/^models\//, ""))
@@ -81,12 +82,12 @@ const RECIPE_SCHEMA = {
   properties: {
     title: { type: "STRING" },
     ingredients: { type: "ARRAY", items: { type: "STRING" } },
-    instructions: { type: "STRING" },
+    steps: { type: "ARRAY", items: { type: "STRING" } },
     prepMinutes: { type: "INTEGER", nullable: true },
     servings: { type: "INTEGER", nullable: true },
     tags: { type: "ARRAY", items: { type: "STRING" } },
   },
-  required: ["title", "ingredients", "instructions", "tags"],
+  required: ["title", "ingredients", "steps", "tags"],
 };
 
 function recipePrompt(text: string, imageCount: number, tags: string[]) {
@@ -98,7 +99,7 @@ function recipePrompt(text: string, imageCount: number, tags: string[]) {
     "- Keep names of dishes or ingredients that have no good English equivalent, with a short English hint in brackets if helpful.",
     "- title: short and descriptive.",
     "- ingredients: one entry per ingredient, amount first, then unit, then the ingredient (e.g. \"200 g white rice\", \"2 eggs\"). Do not invent amounts.",
-    "- instructions: clear numbered steps, one per line (\"1. ...\"). Keep the cook's own tips.",
+    "- steps: one entry per step, in order — a step is one thing to do (\"Rinse the rice until the water runs clear.\"). Split long paragraphs into their separate actions. No numbering or bullets; the app numbers them. Keep the cook's own tips, in the step they belong to.",
     "- prepMinutes: total time in minutes if stated or clearly implied, otherwise null.",
     "- servings: how many people the amounts are for, if stated (\"serves 4\", \"für 4 Personen\"), otherwise null.",
     "- tags: only from this list, and only when the recipe clearly fits: " + JSON.stringify(tags),
@@ -150,14 +151,20 @@ function recipeTask(body: Record<string, unknown>): Task {
       generationConfig: { responseMimeType: "application/json", responseSchema: RECIPE_SCHEMA, temperature: 0.2 },
     }),
     // Never trust the model's shape blindly.
-    shape: (out) => ({
-      title: typeof out.title === "string" ? out.title.trim() : "",
-      ingredients: strings(out.ingredients),
-      instructions: typeof out.instructions === "string" ? out.instructions.trim() : "",
-      prepMinutes: positiveInt(out.prepMinutes, 24 * 60),
-      servings: positiveInt(out.servings, 50),
-      tags: strings(out.tags).filter((t) => knownTags.includes(t)),
-    }),
+    // `instructions` (the steps as one text, a step per paragraph — how the
+    // app stores them) is kept for app versions from before `steps`.
+    shape: (out) => {
+      const steps = strings(out.steps);
+      return {
+        title: typeof out.title === "string" ? out.title.trim() : "",
+        ingredients: strings(out.ingredients),
+        steps,
+        instructions: steps.join("\n\n"),
+        prepMinutes: positiveInt(out.prepMinutes, 24 * 60),
+        servings: positiveInt(out.servings, 50),
+        tags: strings(out.tags).filter((t) => knownTags.includes(t)),
+      };
+    },
   };
 }
 
