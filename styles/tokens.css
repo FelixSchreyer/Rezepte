@@ -20,11 +20,16 @@
   --accent-ink: #FFFFFF;
   --danger: #A6503A;
 
-  --phase-severe: #A6503A;
-  --phase-moderate: #C08A2E;
-  --phase-rebuilding: #93893F;
-  --phase-transition: #3E7D82;
-  --phase-remission: #4E8A54;
+  /* Phase colours read as "how gentle": a recipe is coloured by the earliest
+     phase it suits, so green = fine even when acute, red = only in remission.
+     Dark enough for the white text on the detail-page tag. */
+  --phase-severe: #3F7F4A;
+  --phase-moderate: #6B7F2E;
+  --phase-rebuilding: #8F6F14;
+  --phase-transition: #A8592A;
+  --phase-remission: #A23E36;
+
+  --star: #4E8A54;
 
   --radius: 10px;
   --serif: "Fraunces", Georgia, serif;

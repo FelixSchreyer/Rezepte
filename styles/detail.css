@@ -182,7 +182,7 @@
   border: none; background: transparent; font-size: 26px; cursor: pointer; color: var(--line); padding: 0;
   line-height: 1;
 }
-.star-picker button[data-on="true"] { color: var(--phase-remission); }
+.star-picker button[data-on="true"] { color: var(--star); }
 
 /* ---- Footer: who added it, and the rarely used actions ------------------ */
 .detail-footer {

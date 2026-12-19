@@ -45,7 +45,7 @@
   margin-top: auto;
   padding-top: 6px;
 }
-.stars { color: var(--phase-remission); letter-spacing: 1px; font-size: 14px; }
+.stars { color: var(--star); letter-spacing: 1px; font-size: 14px; }
 .empty-state {
   grid-column: 1 / -1;
   border: 1px dashed var(--line);
