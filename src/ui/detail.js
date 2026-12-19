@@ -10,6 +10,7 @@ import { photoPicker } from "./photo-picker.js";
 import { peopleStepper, setPeople, shoppingItemFor } from "./shopping.js";
 import { DEFAULT_SERVINGS } from "../lib/shopping.js";
 import { fromLocalInput, lastCooked, quickCookTimes, toLocalInput } from "../lib/checkins.js";
+import { matchInBackground } from "../lib/ingredient-sync.js";
 
 export function renderDetail(m) {
   var r = state.recipes.find(function(x){ return x.id === m.recipeId; });
@@ -163,6 +164,8 @@ function renderShoppingControl(m, r, servings) {
 // "Cooked", for everyone: it counts as eaten by the patient. A tap logs it
 // for now, then says so with "Change time" and "Undo"; holding the button
 // goes straight to picking a time (yesterday's leftovers, a late entry).
+// The event keeps the ingredient lines as they are now, and their matching
+// to the ingredient dictionary starts in the background.
 //
 //   m.cookNote    { id, at }       the event just logged, while its note shows
 //   m.cookPicker  { id, value }    picking a time; id = the event to move, or
@@ -251,8 +254,10 @@ function logCooked(m, r, at) {
   m.cookBusy = true;
   m.cookError = "";
   renderModalInPlace();
-  Backend.addCookEvent(r.id, state.uid, at).then(function(id){
+  var lines = (r.ingredients || []).slice();
+  Backend.addCookEvent(r.id, state.uid, at, lines).then(function(id){
     showCookNote(m, { id: id, at: at });
+    matchInBackground(lines).catch(function(){ /* stays unmatched; see the Ingredients page */ });
   }).catch(function(){ cookFailed(m); });
 }
 

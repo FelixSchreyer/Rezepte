@@ -316,6 +316,32 @@ notification opens `?checkin=<day>`, or, if the app is already open, `sw.js`
 posts the day to it. `sw.js` has no fetch handler on purpose: nothing is
 cached, so deploys show up as they did before.
 
+## Ingredients
+
+The later analysis watches single ingredients ("onion: 4 of 5 times a bad
+day"), so every eaten ingredient line needs a fixed identity: "2 scallions,
+sliced" and "1 green onion" must both count as spring onion.
+
+- **What was eaten** stays as it was: "Cooked" copies the recipe's ingredient
+  lines into the cook event (`cook_events.ingredients`), so editing the recipe
+  later doesn't rewrite past meals.
+- **The dictionary** is `data/ingredients.json`, the Open Food Facts
+  ingredients taxonomy reduced to English names, synonyms and parents. It is
+  a static file, fetched only when needed (~400 KB). Groups come from its
+  hierarchy (spring onion › onion › onion-family vegetable); nothing is
+  invented here.
+- **Matching** (`lib/ingredients.js`, pure) reduces a line to a key with
+  `parseIngredient()` from the shopping list, then takes, in order: a saved
+  match, an exact name or synonym, the same without words like "fresh". Never
+  part of a name: "oat milk" is not "milk".
+- **The rest** goes to the AI right after "Cooked" (`lib/ingredient-sync.js`):
+  for each key, up to 20 dictionary entries that share words with it, and the
+  model can only pick one of them or none. Answers land in
+  `ingredient_matches`, keyed by the cleaned-up line, for everyone.
+- **Corrections**: admins see every eaten line and what it matched under
+  Account → Ingredients, and can pick another entry or "Not an ingredient".
+  A correction wins over the dictionary and the AI.
+
 ## The account panel
 
 The avatar in the header opens a settings-style panel (`ui/account.js`): a

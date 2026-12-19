@@ -75,6 +75,10 @@ Add a test by creating `tests/whatever.test.js` and importing it from
 index.html          Markup shell — loads the stylesheets and src/main.js
 manifest.webmanifest  Makes "Add to Home Screen" a standalone web app (needed for push)
 sw.js               Service worker for the daily check-in push only — caches nothing
+data/
+  ingredients.json  Ingredient dictionary (Open Food Facts, ODbL) — built by the script below
+scripts/
+  build-ingredient-vocab.py  Rebuilds data/ingredients.json from Open Food Facts
 serve.sh            Local dev server (python3 stdlib)
 icons/
   icon.svg          The bear, round — browser-tab icon and the source of:
@@ -99,6 +103,8 @@ src/
     shopping.js     Scales and adds up ingredients for the shopping list (pure)
     checkins.js     Days, cooked times, when the daily check-in is due
     push.js         Web push: availability, subscribe, unsubscribe
+    ingredients.js  Matches ingredient lines to the dictionary (pure)
+    ingredient-sync.js  Loads the dictionary, asks the AI about unmatched lines
   ui/
     app.js          render() — rebuilds the view from `state`
     screens.js      Loading / connection-failed / waiting / no-access screens
@@ -115,6 +121,7 @@ src/
     detail.js       Recipe detail, "Cooked" button + rating form
     checkin.js      "How are you today?" — the patient's daily check-in
     reminder.js     Account page (patients): check-in time + notifications
+    ingredients.js  Account page (admins): how eaten ingredients were matched, corrections
     notifications.js  Account page: recipes waiting for the patient's rating
     members.js      Account page (admins): let people in, decline, remove access
 styles/             One stylesheet per concern; tokens.css must load first
@@ -131,6 +138,7 @@ db/
   migrate-005-delete-recipes.sql  Lets whoever added a recipe, or an admin, delete it
   migrate-006-phase-status.sql  Adds the patient's phase status ("How I'm doing")
   migrate-007-cooking-checkins.sql  Adds "Cooked", the daily check-in and push reminders
+  migrate-008-ingredients.sql  Keeps a cooked recipe's ingredients; ingredient matches
 docs/
   architecture.md   How the pieces fit together
 ```
@@ -240,6 +248,18 @@ row-level security:
   this site and that one supabase-js path, connections only to the Supabase
   project. A new external service (another CDN, API or font host) must be
   added there, or the browser blocks it — look in the console for "Refused to".
+
+## Ingredient dictionary
+
+[data/ingredients.json](data/ingredients.json) is the Open Food Facts
+ingredients taxonomy (about 6,000 entries with English names, synonyms and a
+hierarchy), © Open Food Facts contributors, under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+Eaten ingredient lines are matched onto it — see docs/architecture.md. To
+pick up a newer taxonomy, run `python3 scripts/build-ingredient-vocab.py` and
+commit the result. Matching lines the dictionary can't place uses the
+`structure-recipe` Edge Function (`task: "match-ingredients"`), so redeploy it
+after updating it.
 
 ## Deploying
 

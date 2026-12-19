@@ -59,6 +59,10 @@ export function syncSubscriptions() {
       state.checkins = checkins;
       render();
     }));
+    unsubscribers.push(Backend.onIngredientMatches(function (matches) {
+      state.ingredientMatches = matches;
+      render();
+    }));
   }
 }
 
@@ -158,6 +162,7 @@ export async function signOut() {
   state.shoppingTidy = null;
   state.cookEvents = [];
   state.checkins = [];
+  state.ingredientMatches = [];
   state.photoUrls = {};
   state.photoUrlsAt = 0;
   state.syncFailed = false;

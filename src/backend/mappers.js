@@ -66,7 +66,18 @@ export function mapCookEvent(row) {
     recipeId: row.recipe_id,
     cookedAt: row.cooked_at,
     cookedBy: row.cooked_by,
+    ingredients: row.ingredients || [],
     createdAt: row.created_at
+  };
+}
+
+export function mapIngredientMatch(row) {
+  return {
+    key: row.key,
+    offId: row.off_id || null,
+    source: row.source,
+    updatedBy: row.updated_by,
+    updatedAt: row.updated_at
   };
 }
 

@@ -494,6 +494,33 @@ describe("MockBackend — cooked and check-ins", function () {
     expect(ev.cookedBy).toBe(ALEX);
   });
 
+  it("keeps the ingredient lines as they were when cooked", async function () {
+    var got = [];
+    var off = MockBackend.onCookEvents(function (rows) { got = rows; });
+    var id = await MockBackend.addCookEvent("r-congee", ALEX, 1000, ["1 onion", "200 g rice"]);
+    var recipe = SEED_RECIPES.filter(function (r) { return r.id === "r-congee"; })[0];
+    await MockBackend.updateRecipe("r-congee", Object.assign({}, recipe, { ingredients: ["200 g rice"] }));
+    off();
+    expect(got.filter(function (c) { return c.id === id; })[0].ingredients).toEqual(["1 onion", "200 g rice"]);
+  });
+
+  it("keeps one ingredient match per key, the latest winning", async function () {
+    var got = [];
+    var off = MockBackend.onIngredientMatches(function (rows) { got = rows; });
+    await MockBackend.saveIngredientMatches([{ key: "scallion", offId: "en:onion", source: "llm" }], ALEX);
+    await MockBackend.saveIngredientMatches([{ key: "scallion", offId: "en:spring-onion", source: "manual" }], ALEX);
+    off();
+    var mine = got.filter(function (m) { return m.key === "scallion"; });
+    expect(mine).toHaveLength(1);
+    expect(mine[0].offId).toBe("en:spring-onion");
+    expect(mine[0].source).toBe("manual");
+  });
+
+  it("answers an ingredient match with a candidate index", async function () {
+    var res = await MockBackend.matchIngredients([{ key: "scallion", candidates: ["spring onion", "onion"] }, { key: "x", candidates: [] }]);
+    expect(res).toEqual([{ key: "scallion", choice: 0 }, { key: "x", choice: -1 }]);
+  });
+
   it("moves and removes your own cook event", async function () {
     var got = [];
     var off = MockBackend.onCookEvents(function (rows) { got = rows; });

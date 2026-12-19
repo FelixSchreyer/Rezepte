@@ -20,7 +20,8 @@ export var state = {
   shopping: [],          // [{recipeId, people, addedBy, addedAt}] — the family's list
   shoppingTidy: null,
   cookEvents: [],        // [{id, recipeId, cookedAt, cookedBy}] — "Cooked", counts as eaten by the patient
-  checkins: [],          // [{id, uid, day, state, phase}] — the patient's daily "How are you today?"    // {source, items}: the AI-tidied list, while it still matches
+  checkins: [],
+  ingredientMatches: [], // [{key, offId, source}] — ingredient lines the AI or an admin matched (see lib/ingredients.js)          // [{id, uid, day, state, phase}] — the patient's daily "How are you today?"    // {source, items}: the AI-tidied list, while it still matches
   activePhase: null,
   phaseChoice: null,     // {phase, at}: this device's latest own phase pick (see effectivePhase)
   activeTags: {},        // tag -> true

@@ -1,4 +1,4 @@
-// Supabase Edge Function: the app's two LLM features, using Google Gemini.
+// Supabase Edge Function: the app's three LLM features, using Google Gemini.
 //
 // Why a server function: the Gemini API key must never reach the browser.
 // It lives in the function's secrets (GEMINI_API_KEY), and only approved
@@ -20,6 +20,15 @@
 //
 //   Merges what the app's own rules could not: synonyms ("rice" and "white
 //   rice"), units that need converting. The app shows the result for review.
+//
+// 3. Ingredient matching
+//   POST { task: "match-ingredients", items: [{ key: string, candidates: string[] }] }
+//   200  { items: [{ key, choice }] }   choice = index into that item's candidates, or -1
+//
+//   Picks, for each cleaned-up recipe line ("spring onion"), which entry of
+//   the app's ingredient dictionary (Open Food Facts) is the same food. The
+//   app sends a short candidate list per line; the model can only choose
+//   from it, never name something new.
 //
 // Errors: 4xx/5xx { error: string }   (429 = quota used up, 503 = Gemini busy)
 //
@@ -45,6 +54,8 @@ const MAX_IMAGE_BASE64 = 6_000_000; // ~4.5 MB per photo; the app sends ~1 MB
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_LIST_ITEMS = 300;
 const MAX_LIST_ITEM = 200;
+const MAX_MATCH_ITEMS = 100;
+const MAX_CANDIDATES = 30;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -193,6 +204,74 @@ function listTask(body: Record<string, unknown>): Task {
   };
 }
 
+// ---------------- task 3: ingredient matching ----------------
+
+const MATCH_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    items: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { key: { type: "STRING" }, choice: { type: "INTEGER" } },
+        required: ["key", "choice"],
+      },
+    },
+  },
+  required: ["items"],
+};
+
+type MatchItem = { key: string; candidates: string[] };
+
+function matchPrompt(items: MatchItem[]) {
+  return [
+    "You match ingredients from home recipes to entries of a food dictionary.",
+    "For each ingredient below, choose the numbered candidate that is the same food.",
+    "Rules:",
+    "- Pick the most specific candidate that is really the same food (\"white rice\" over \"rice\" when the line says white rice; plain \"rice\" when it just says rice).",
+    "- Never pick a different food because the words overlap: \"oat milk\" is not \"milk\", \"coconut cream\" is not \"cream\".",
+    "- A product made from the food (powder, juice, extract) only matches when the line says so.",
+    "- If no candidate is the same food, or the line is not a food at all (\"to serve\", \"optional garnish\"), answer -1.",
+    "- Answer every ingredient, using its key exactly as given.",
+    "",
+    ...items.flatMap((it) => [
+      "Ingredient: " + it.key,
+      ...it.candidates.map((c, i) => "  " + i + ": " + c),
+    ]),
+  ].join("\n");
+}
+
+function matchTask(body: Record<string, unknown>): Task {
+  const raw = Array.isArray(body.items) ? body.items : [];
+  const items: MatchItem[] = raw.map((it) => ({
+    key: typeof it?.key === "string" ? it.key.trim() : "",
+    candidates: strings(it?.candidates),
+  })).filter((it) => it.key && it.candidates.length);
+  if (!items.length) return reply(400, { error: "nothing to match" });
+  if (items.length > MAX_MATCH_ITEMS || items.some((it) =>
+    it.key.length > MAX_LIST_ITEM || it.candidates.length > MAX_CANDIDATES ||
+    it.candidates.some((c) => c.length > MAX_LIST_ITEM))) {
+    return reply(400, { error: "too many items" });
+  }
+  return {
+    request: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: matchPrompt(items) }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: MATCH_SCHEMA, temperature: 0 },
+    }),
+    // Only keys that were asked about, and only choices that exist.
+    shape: (out) => {
+      const byKey = new Map(items.map((it) => [it.key, it.candidates.length]));
+      const answers = (Array.isArray(out.items) ? out.items : []).flatMap((a: { key?: unknown; choice?: unknown }) => {
+        const key = typeof a?.key === "string" ? a.key.trim() : "";
+        const n = byKey.get(key);
+        if (n === undefined || typeof a.choice !== "number" || !Number.isInteger(a.choice)) return [];
+        return [{ key, choice: a.choice >= 0 && a.choice < n ? a.choice : -1 }];
+      });
+      return answers.length ? { items: answers } : null;
+    },
+  };
+}
+
 // ---------------- the request ----------------
 
 Deno.serve(async (req) => {
@@ -220,7 +299,9 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return reply(400, { error: "invalid JSON" }); }
   if (!body || typeof body !== "object") return reply(400, { error: "invalid JSON" });
 
-  const task = body.task === "tidy-list" ? listTask(body) : recipeTask(body);
+  const task = body.task === "tidy-list" ? listTask(body)
+    : body.task === "match-ingredients" ? matchTask(body)
+    : recipeTask(body);
   if (task instanceof Response) return task;
 
   // Ask one model. "next" means: this model can't help right now, try the

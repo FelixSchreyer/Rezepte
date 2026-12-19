@@ -182,6 +182,7 @@ create table if not exists public.cook_events (
   recipe_id uuid not null references public.recipes(id) on delete cascade,
   cooked_at bigint not null,
   cooked_by uuid references auth.users(id) on delete set null,
+  ingredients text[],      -- the recipe's ingredient lines when it was cooked
   created_at bigint not null
 );
 
@@ -222,6 +223,30 @@ create policy "checkins: update own"
   using (public.is_approved() and uid = auth.uid())
   with check (public.is_approved() and uid = auth.uid());
 
+-- ---------- ingredient matches ----------
+-- Cleaned-up ingredient line ("spring onion") -> entry of the ingredient
+-- dictionary (data/ingredients.json, from Open Food Facts), for the lines the
+-- dictionary can't match by itself: chosen by the AI, or corrected by an
+-- admin. off_id null = no ingredient (e.g. "to serve"), or the AI found none.
+create table if not exists public.ingredient_matches (
+  key text primary key,
+  off_id text,
+  source text not null check (source in ('llm', 'manual')),
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at bigint not null
+);
+
+alter table public.ingredient_matches enable row level security;
+
+create policy "ingredient matches: approved members read"
+  on public.ingredient_matches for select using (public.is_approved());
+create policy "ingredient matches: approved members add"
+  on public.ingredient_matches for insert with check (public.is_approved() and updated_by = auth.uid());
+create policy "ingredient matches: approved members change"
+  on public.ingredient_matches for update
+  using (public.is_approved())
+  with check (public.is_approved() and updated_by = auth.uid());
+
 -- ---------- push subscriptions (one per device with reminders on) ----------
 -- Read by the daily-checkin Edge Function with the service-role key; each
 -- person only ever sees their own rows. The function and the cron job that
@@ -249,7 +274,8 @@ create policy "push: own rows only"
 -- to anon/authenticated by default, others nothing — so start from nothing
 -- and grant exactly what the app needs. `anon` (not signed in) gets nothing.
 revoke all on public.members, public.recipes, public.ratings, public.shopping_items,
-  public.cook_events, public.checkins, public.push_subscriptions from anon, authenticated;
+  public.cook_events, public.checkins, public.push_subscriptions, public.ingredient_matches
+  from anon, authenticated;
 
 grant usage on schema public to authenticated;
 grant select, insert on public.members to authenticated;
@@ -262,6 +288,7 @@ grant select, insert, update, delete on public.shopping_items to authenticated;
 grant select, insert, delete on public.cook_events to authenticated;
 grant update (cooked_at) on public.cook_events to authenticated;
 grant select, insert, update on public.checkins to authenticated;
+grant select, insert, update on public.ingredient_matches to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 revoke execute on function public.set_member_status(uuid, text) from public, anon;
@@ -306,6 +333,7 @@ alter publication supabase_realtime add table public.ratings;
 alter publication supabase_realtime add table public.shopping_items;
 alter publication supabase_realtime add table public.cook_events;
 alter publication supabase_realtime add table public.checkins;
+alter publication supabase_realtime add table public.ingredient_matches;
 
 -- ---------- the first admin ----------
 -- Register in the app first, then run this once with your own email.

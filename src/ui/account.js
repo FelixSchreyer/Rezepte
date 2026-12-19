@@ -5,6 +5,7 @@
 //   ratings   recipes waiting for your rating   (patients only)
 //   reminder  daily check-in time + push        (patients only)
 //   members   access requests + member list     (admins only)
+//   ingredients  how eaten ingredients were matched, with corrections (admins only)
 //   details   name + role
 //
 // Rows only appear for people they apply to; the counts on them add up to
@@ -23,11 +24,13 @@ import { renderNotifications } from "./notifications.js";
 import { renderMembers } from "./members.js";
 import { renderProfileFields } from "./onboarding.js";
 import { renderReminder } from "./reminder.js";
+import { renderIngredients } from "./ingredients.js";
 
 var ICONS = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   members: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   checkin: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  ingredients: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   signout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
@@ -61,7 +64,8 @@ var PAGES = {
   ratings: { title: "Recipes to rate", body: function(){ return renderNotifications(); } },
   members: { title: "Members & requests", body: function(m){ return renderMembers(m); } },
   details: { title: "Your details", body: function(m){ return renderProfileFields(m); } },
-  reminder: { title: "Daily reminder", body: function(m){ return renderReminder(m); } }
+  reminder: { title: "Daily reminder", body: function(m){ return renderReminder(m); } },
+  ingredients: { title: "Ingredients", body: function(m){ return renderIngredients(m); } }
 };
 
 export function renderAccount(m) {
@@ -101,7 +105,10 @@ function renderMenu() {
     activity.push(actionRow("checkin", "How are you today?", checkinCount(), function(){ openCheckin(dayKey(Date.now())); }));
     activity.push(row("bell", "Recipes to rate", ratingsCount(), "ratings"));
   }
-  if (isAdmin()) activity.push(row("members", "Members & requests", requestsCount(), "members"));
+  if (isAdmin()) {
+    activity.push(row("members", "Members & requests", requestsCount(), "members"));
+    activity.push(row("ingredients", "Ingredients", 0, "ingredients"));
+  }
   if (activity.length) wrap.appendChild(group(activity));
 
   var settings = [ row("person", "Your details", 0, "details") ];
@@ -131,6 +138,7 @@ function row(iconName, label, count, view) {
     if (view === "details") { m.name = state.myProfile.name; m.role = state.myProfile.role; }
     // Whether push is on is checked afresh each time the page opens.
     if (view === "reminder") { m.pushOn = undefined; m.pushChecking = false; m.pushBusy = false; }
+    if (view === "ingredients") { m.editKey = ""; m.search = ""; m.matching = false; }
     render();
   });
 }

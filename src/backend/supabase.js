@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
-import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin } from "./mappers.js";
+import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin, mapIngredientMatch } from "./mappers.js";
 import { blobToBase64 } from "../lib/photos.js";
 
 /**
@@ -49,14 +49,19 @@ import { blobToBase64 } from "../lib/photos.js";
  *   saveFilterState(uid, { lastPhase, lastPhaseAt }) -> Promise<void>
  *   setPhaseStatus(uid, phase | null, at) -> Promise<void>   (a patient's "How I'm doing")
  *   setCheckinTime(uid, "HH:MM")  -> Promise<void>   (when the daily check-in reminder goes out)
- *   onCookEvents(cb)             -> unsubscribe();  cb(Array<{id, recipeId, cookedAt, cookedBy}>)
- *   addCookEvent(recipeId, uid, cookedAt) -> Promise<id>
+ *   onCookEvents(cb)             -> unsubscribe();  cb(Array<{id, recipeId, cookedAt, cookedBy, ingredients}>)
+ *   addCookEvent(recipeId, uid, cookedAt, ingredients) -> Promise<id>
+ *                                   (ingredients: the recipe's lines right now, kept as they are)
  *   moveCookEvent(id, cookedAt)  -> Promise<void>   (own events only)
  *   deleteCookEvent(id)          -> Promise<void>   (own events only — Undo)
  *   onCheckins(cb)               -> unsubscribe();  cb(Array<{id, uid, day, state, phase}>)
  *   saveCheckin(uid, day, state, phase) -> Promise<void>   (one per person and day; a second replaces it)
  *   savePushSubscription(uid, { endpoint, p256dh, auth, tz }) -> Promise<void>
  *   deletePushSubscription(endpoint) -> Promise<void>
+ *   onIngredientMatches(cb)      -> unsubscribe();  cb(Array<{key, offId, source}>)
+ *   saveIngredientMatches(rows, uid) -> Promise<void>   (rows: [{key, offId, source}], upsert by key)
+ *   matchIngredients(items)      -> Promise<[{key, choice}]>   (LLM; items: [{key, candidates: [name]}],
+ *                                   choice = candidate index or -1; same error codes as structureRecipe)
  *
  * Every write rejects on failure. supabase-js itself never throws for a
  * refused query — it resolves with `{ error }` — so each write goes through
@@ -72,7 +77,8 @@ import { blobToBase64 } from "../lib/photos.js";
  *
  * BACKEND: Supabase (Postgres + Auth + Realtime).
  * Schema: see db/schema.sql (tables: members, recipes, ratings,
- * shopping_items, cook_events, checkins, push_subscriptions; row-level
+ * shopping_items, cook_events, checkins, push_subscriptions,
+ * ingredient_matches; row-level
  * security policies; realtime on all but push_subscriptions).
  */
 export const Backend = (function () {
@@ -404,9 +410,10 @@ export const Backend = (function () {
     onCookEvents: function (cb) { return liveTable("cook_events", mapCookEvent, cb); },
 
     // The new row's id comes back, so the "Cooked" note can offer Undo.
-    addCookEvent: async function (recipeId, uid, cookedAt) {
+    addCookEvent: async function (recipeId, uid, cookedAt, ingredients) {
       var res = check(await sb.from("cook_events").insert({
-        recipe_id: recipeId, cooked_at: cookedAt, cooked_by: uid, created_at: Date.now()
+        recipe_id: recipeId, cooked_at: cookedAt, cooked_by: uid,
+        ingredients: ingredients || [], created_at: Date.now()
       }).select("id").single());
       return res.data.id;
     },
@@ -438,6 +445,21 @@ export const Backend = (function () {
 
     deletePushSubscription: async function (endpoint) {
       check(await sb.from("push_subscriptions").delete().eq("endpoint", endpoint));
+    },
+
+    onIngredientMatches: function (cb) { return liveTable("ingredient_matches", mapIngredientMatch, cb); },
+
+    saveIngredientMatches: async function (rows, uid) {
+      if (!rows.length) return;
+      var now = Date.now();
+      check(await sb.from("ingredient_matches").upsert(rows.map(function (r) {
+        return { key: r.key, off_id: r.offId || null, source: r.source, updated_by: uid, updated_at: now };
+      }), { onConflict: "key" }));
+    },
+
+    matchIngredients: async function (items) {
+      var res = await callLlm({ task: "match-ingredients", items: items });
+      return res.items || [];
     }
   };
 })();

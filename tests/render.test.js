@@ -28,6 +28,7 @@ function setState(patch) {
   state.shopping = [];
   state.shoppingTidy = null;
   state.cookEvents = [];
+  state.ingredientMatches = [];
   // Checked in already, so whether the reminder is due doesn't depend on
   // the time the tests run at.
   state.checkins = [{ id: "k-today", uid: "mock-user-alex", day: TODAY, state: "good", phase: null }];
@@ -434,7 +435,7 @@ describe("render — account panel", function () {
     var admin = profile({ isAdmin: true });
     setState({ myProfile: admin, members: { "mock-user-alex": admin }, modal: account("menu") });
     render();
-    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Your details", "Daily reminder", "Sign out"]);
+    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Ingredients", "Your details", "Daily reminder", "Sign out"]);
   });
 
   it("offers a plain member only their details and sign-out", function () {

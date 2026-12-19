@@ -171,6 +171,7 @@ export function freshSeed() {
     shopping: [],
     cookEvents: [],
     checkins: [],
+    ingredientMatches: [],
     members: members,
     recipes: JSON.parse(JSON.stringify(SEED_RECIPES)),
     ratings: JSON.parse(JSON.stringify(SEED_RATINGS))

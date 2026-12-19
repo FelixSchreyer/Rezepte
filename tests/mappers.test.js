@@ -6,7 +6,7 @@
 // safe, so the null cases below are the point of this file.
 
 import { describe, it, expect } from "./harness.js";
-import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin } from "../src/backend/mappers.js";
+import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin, mapIngredientMatch } from "../src/backend/mappers.js";
 
 describe("mapMember", function () {
   it("renames the snake_case columns", function () {
@@ -123,8 +123,12 @@ describe("mapShoppingItem", function () {
 
 describe("mapCookEvent", function () {
   it("renames the snake_case columns", function () {
-    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 100, cooked_by: "u1", created_at: 101 }))
-      .toEqual({ id: "c1", recipeId: "r1", cookedAt: 100, cookedBy: "u1", createdAt: 101 });
+    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 100, cooked_by: "u1", ingredients: ["1 onion"], created_at: 101 }))
+      .toEqual({ id: "c1", recipeId: "r1", cookedAt: 100, cookedBy: "u1", ingredients: ["1 onion"], createdAt: 101 });
+  });
+
+  it("turns a missing ingredient snapshot into an empty list", function () {
+    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 1, ingredients: null }).ingredients).toEqual([]);
   });
 });
 
@@ -132,5 +136,12 @@ describe("mapCheckin", function () {
   it("renames the snake_case columns and keeps a missing phase as null", function () {
     expect(mapCheckin({ id: "k1", uid: "u1", day: "2026-11-10", state: "poor", phase: null, created_at: 5 }))
       .toEqual({ id: "k1", uid: "u1", day: "2026-11-10", state: "poor", phase: null, createdAt: 5 });
+  });
+});
+
+describe("mapIngredientMatch", function () {
+  it("renames the snake_case columns and keeps \"no ingredient\" as null", function () {
+    expect(mapIngredientMatch({ key: "to serve", off_id: null, source: "manual", updated_by: "u1", updated_at: 5 }))
+      .toEqual({ key: "to serve", offId: null, source: "manual", updatedBy: "u1", updatedAt: 5 });
   });
 });

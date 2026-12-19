@@ -88,7 +88,7 @@ function uuid() {
 
 // ---------------- subscriptions ----------------
 
-var listeners = { members: [], recipes: [], ratings: [], shopping: [], cookEvents: [], checkins: [] };
+var listeners = { members: [], recipes: [], ratings: [], shopping: [], cookEvents: [], checkins: [], ingredientMatches: [] };
 var syncCb = function () {};
 
 function rowsFor(table, db) {
@@ -488,11 +488,11 @@ export const MockBackend = {
 
   onCookEvents: function (cb) { return subscribe("cookEvents", cb); },
 
-  addCookEvent: function (recipeId, uid, cookedAt) {
+  addCookEvent: function (recipeId, uid, cookedAt, ingredients) {
     var db = read();
     db.cookEvents = db.cookEvents || [];
     var id = uuid();
-    db.cookEvents.push({ id: id, recipeId: recipeId, cookedAt: cookedAt, cookedBy: uid, createdAt: Date.now() });
+    db.cookEvents.push({ id: id, recipeId: recipeId, cookedAt: cookedAt, cookedBy: uid, ingredients: (ingredients || []).slice(), createdAt: Date.now() });
     write(db);
     emit("cookEvents");
     return later(id);
@@ -547,6 +547,29 @@ export const MockBackend = {
     if (db.pushSubscriptions) delete db.pushSubscriptions[endpoint];
     write(db);
     return later();
+  },
+
+  onIngredientMatches: function (cb) { return subscribe("ingredientMatches", cb); },
+
+  // Mirrors the primary key: one match per key, a second save replaces it.
+  saveIngredientMatches: function (rows, uid) {
+    var db = read();
+    db.ingredientMatches = db.ingredientMatches || [];
+    rows.forEach(function (r) {
+      db.ingredientMatches = db.ingredientMatches.filter(function (m) { return m.key !== r.key; });
+      db.ingredientMatches.push({ key: r.key, offId: r.offId || null, source: r.source, updatedBy: uid, updatedAt: Date.now() });
+    });
+    write(db);
+    emit("ingredientMatches");
+    return later();
+  },
+
+  // No LLM: the first candidate, so the flow can be tried without a key.
+  matchIngredients: function (items) {
+    if (FAIL === "llm") return failLater("mock llm failure");
+    return later((items || []).map(function (it) {
+      return { key: it.key, choice: (it.candidates || []).length ? 0 : -1 };
+    }));
   }
 };
 
