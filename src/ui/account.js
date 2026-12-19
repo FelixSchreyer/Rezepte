@@ -8,6 +8,7 @@
 //   members   access requests + member list     (admins only)
 //   ingredients  how eaten ingredients were matched, with corrections (admins only)
 //   details   name + role
+//   appearance  system / light / dark, this device only
 //
 // Rows only appear for people they apply to; the counts on them add up to
 // the badge on the avatar (see accountBadgeCount()).
@@ -29,6 +30,7 @@ import { renderIngredients } from "./ingredients.js";
 import { renderPhasePicker } from "./filters.js";
 import { startTour } from "./tour.js";
 import { PHASE_MAP } from "../config.js";
+import { THEMES, getTheme, setTheme } from "../lib/theme.js";
 
 var ICONS = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -37,6 +39,7 @@ var ICONS = {
   ingredients: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   phase: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  appearance: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   tour: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   signout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
@@ -72,8 +75,36 @@ var PAGES = {
   details: { title: "Your details", body: function(m){ return renderProfileFields(m); } },
   reminder: { title: "Daily reminder", body: function(m){ return renderReminder(m); } },
   phase: { title: "Current phase", body: function(){ return renderPhasePicker(); } },
-  ingredients: { title: "Ingredients", body: function(m){ return renderIngredients(m); } }
+  ingredients: { title: "Ingredients", body: function(m){ return renderIngredients(m); } },
+  appearance: { title: "Appearance", body: function(){ return renderAppearance(); } }
 };
+
+function themeLabel(id) {
+  return THEMES.filter(function(t){ return t.id === id; })[0].label;
+}
+
+// System / Light / Dark — a choice for this device only (see lib/theme.js).
+function renderAppearance() {
+  var current = getTheme();
+  var wrap = el("div");
+  wrap.appendChild(el("p", { class: "phase-picker-help", text:
+    "“System” follows your device’s light or dark setting. Saved on this device only." }));
+  wrap.appendChild(el("ul", { class: "settings-group", attrs: { role: "radiogroup", "aria-label": "Appearance" } },
+    THEMES.map(function(t){
+      var on = current === t.id;
+      return el("li", {}, [
+        el("button", {
+          class: "settings-row", attrs: { type: "button", role: "radio", "aria-checked": String(on) },
+          on: { click: function(){ if (!on) { setTheme(t.id); render(); } } }
+        }, [
+          el("span", { class: "settings-label", text: t.label }),
+          on ? el("span", { class: "phase-picker-check", attrs: { "aria-hidden": "true" }, text: "✓" }) : null
+        ])
+      ]);
+    })
+  ));
+  return wrap;
+}
 
 export function renderAccount(m) {
   var page = PAGES[m.view];
@@ -124,6 +155,7 @@ function renderMenu() {
     settings.push(row("phase", "Current phase", 0, "phase", phase ? phase.short : "Not set"));
   }
   settings.push(row("person", "Your details", 0, "details"));
+  settings.push(row("appearance", "Appearance", 0, "appearance", themeLabel(getTheme())));
   if (me.role === "patient") settings.push(row("clock", "Daily reminder", 0, "reminder"));
   if (me.role === "patient") settings.push(actionRow("tour", "Replay the tour", 0, startTour));
   wrap.appendChild(group(settings));
