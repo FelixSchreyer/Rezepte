@@ -31,8 +31,8 @@ import { openAccount } from "./modal.js";
 // text:   a string, or a function for text that depends on the device.
 export var STEPS = [
   // 1) The basic idea
-  { target: null, title: "Hi Bug, welcome!",
-    text: "This is your family's shared recipe box, built around your IBD. Every recipe is tagged with the phases it suits — from Severe to Remission. You cook, tell us once a day how you feel, and over time the app helps you see which foods agree with you." },
+  { target: null, title: "Hello Bug!",
+    text: "This is your new app - Bug&Bear! It is a shared recipe box, built specifically around you. Every recipe is tagged by different characteristics. You cook, tell Bug&Bear once a day how you feel, and over time the app helps you see which foods agree with you." },
 
   // 2) Filters & recipes
   { target: '[data-tour="phase"]', title: "Your current phase",
@@ -48,9 +48,9 @@ export var STEPS = [
   { target: '[data-tour="cooked"]', recipe: true, title: "Tap when you've eaten it",
     text: "This logs the meal together with its ingredients. Ate it earlier? Hold the button to pick a time." },
   { target: '[data-tour="account"]', title: "One question a day",
-    text: "Every evening we ask: How are you today? Good, so-so or bad — one tap. A dot on your avatar reminds you." },
+    text: "Once per day Bug&Bear asks: How are you today? Good, so-so or bad — one tap. A dot on your avatar reminds you." },
   { target: null, title: "Why this matters",
-    text: "IBD reactions often show up hours later and are hard to pin down. By linking what you ate with how you felt, patterns emerge, Bug — which ingredients you tolerate well, and which ones to be careful with." },
+    text: "By tracing ingredient intake and your wellbeing, patterns emerge. This way we can identify which ingredients you tolerate well, and which ones to be careful with." },
   { target: '[data-tour="account"]', title: "Rate the taste",
     text: "Separately, rate how much you liked a recipe. New ones show up in your account under Recipes to rate." },
 
