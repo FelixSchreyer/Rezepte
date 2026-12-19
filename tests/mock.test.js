@@ -551,6 +551,19 @@ describe("MockBackend — cooked and check-ins", function () {
     expect(mine.filter(function (c) { return c.day === "2026-11-10"; })[0].state).toBe("poor");
   });
 
+  it("shows check-ins to their author only", async function () {
+    await MockBackend.saveCheckin(ALEX, "2026-11-12", "good", null);
+    await MockBackend.signIn("sam@example.com", SEED_PASSWORD);
+    await MockBackend.saveCheckin("mock-user-sam", "2026-11-12", "medium", null);
+    var got = [];
+    var off = MockBackend.onCheckins(function (rows) { got = rows; });
+    await MockBackend.refresh();
+    off();
+    expect(got.filter(function (c) { return c.uid === ALEX; })).toHaveLength(0);
+    expect(got.filter(function (c) { return c.uid === "mock-user-sam"; })).toHaveLength(1);
+    await MockBackend.signIn("alex@example.com", SEED_PASSWORD);
+  });
+
   it("saves the reminder time on the member", async function () {
     await MockBackend.setCheckinTime(ALEX, "21:30");
     expect((await MockBackend.fetchProfile(ALEX)).checkinTime).toBe("21:30");

@@ -21,8 +21,9 @@
 //                         the "may be out of date" notice
 //
 // Row-level security is NOT emulated: a pending member could read recipes
-// here if the app asked. The one server-side rule the mock does enforce is
-// set_member_status()'s "approved admins only, never on yourself".
+// here if the app asked. The server-side rules the mock does enforce are
+// set_member_status()'s "approved admins only, never on yourself", and that
+// check-ins are readable by their own author only.
 //
 // Realtime is emulated two ways: writes in this tab notify local subscribers
 // directly, and the `storage` event notifies *other tabs*. Open two windows
@@ -93,6 +94,8 @@ var syncCb = function () {};
 
 function rowsFor(table, db) {
   if (table === "members") return Object.keys(db.members).map(function (k) { return db.members[k]; });
+  // Like the "checkins: read own only" policy: health data, the patient's own.
+  if (table === "checkins") return (db.checkins || []).filter(function (c) { return c.uid === db.session; });
   return db[table] || [];
 }
 

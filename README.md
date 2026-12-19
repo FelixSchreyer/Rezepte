@@ -140,6 +140,7 @@ db/
   migrate-007-cooking-checkins.sql  Adds "Cooked", the daily check-in and push reminders
   migrate-008-ingredients.sql  Keeps a cooked recipe's ingredients; ingredient matches
   migrate-009-ratings-without-tolerance.sql  Drops tolerance from ratings (deletes those answers)
+  migrate-010-private-checkins.sql  Makes the daily check-ins readable by the patient only
 docs/
   architecture.md   How the pieces fit together
 ```

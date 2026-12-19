@@ -213,8 +213,10 @@ create table if not exists public.checkins (
 
 alter table public.checkins enable row level security;
 
-create policy "checkins: approved members read"
-  on public.checkins for select using (public.is_approved());
+-- Health data: readable by the patient only. The dashboard bypasses RLS,
+-- so they can still be looked at there for debugging.
+create policy "checkins: read own only"
+  on public.checkins for select using (public.is_approved() and uid = auth.uid());
 create policy "checkins: insert own"
   on public.checkins for insert with check (public.is_approved() and uid = auth.uid());
 create policy "checkins: update own"

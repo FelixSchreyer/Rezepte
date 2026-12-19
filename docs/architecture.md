@@ -303,7 +303,9 @@ verdict per recipe (which is what a rating is):
   may move or undo it.
 - **How the patient was doing each day** — `checkins`, one row per patient
   and local day (`"2026-11-10"`), `good` / `medium` / `poor`. Each row also keeps the patient's phase status at the time,
-  since `members` only holds the current one.
+  since `members` only holds the current one. Check-ins are health data and
+  readable by the patient only, not the rest of the family; for debugging,
+  the Supabase dashboard bypasses that rule.
 
 The check-in is asked once a day. In the app, `checkinDue()` in
 `lib/checkins.js` puts a count on the avatar once it's past the patient's
