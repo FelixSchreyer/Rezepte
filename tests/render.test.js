@@ -213,14 +213,22 @@ describe("render — phase status", function () {
 });
 
 describe("render — filters and photos", function () {
-  it("stacks phase, tag filter, search and recipes in that order", function () {
+  it("puts search, phase and tag filter in one bar above the recipes", function () {
     setState({ recipes: SEED_RECIPES });
     state.myProfile.role = "member";   // no status row: no patient status set
     render();
     var app = root.querySelector(".app");
     var order = Array.from(app.children).map(function (n) { return n.className.split(" ")[0]; });
-    expect(order).toEqual(["top", "phase-row", "phase-row", "search-wrap", "recipes"]);
-    expect(app.children[2].querySelectorAll(".tag-dropdown")).toHaveLength(1);
+    expect(order).toEqual(["top", "filter-bar", "recipes"]);
+    var bar = Array.from(app.children[1].children).map(function (n) { return n.className.split(" ")[0]; });
+    expect(bar).toEqual(["search-wrap", "phase-dropdown", "tag-filter"]);
+  });
+
+  it("puts the patient's status line above the filter bar", function () {
+    setState({ recipes: SEED_RECIPES });   // Alex, a patient
+    render();
+    var order = Array.from(root.querySelector(".app").children).map(function (n) { return n.className.split(" ")[0]; });
+    expect(order).toEqual(["top", "phase-status", "filter-bar", "recipes"]);
   });
 
   it("keeps the tag checklist closed until opened", function () {

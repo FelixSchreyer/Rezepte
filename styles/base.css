@@ -19,9 +19,21 @@ html, body { overflow-x: clip; }
 
 
 a { color: inherit; }
-button { font-family: inherit; }
+/* Buttons don't inherit text colour by default (they use the system's
+   ButtonText, i.e. black) — which made the recipe cards' titles black on
+   the dark scheme. Classes like .btn-primary still set their own. */
+button { font-family: inherit; color: inherit; }
 
-.app { max-width: 980px; margin: 0 auto; padding: 0 20px 80px; }
+/* Page column. --gutter is the side padding; the shelves bleed into it
+   (see .shelf-track), so they read it instead of repeating the number.
+   Wide enough to use a desktop screen, capped so lines don't get absurd
+   on very large monitors. */
+.app {
+  --gutter: 20px;
+  max-width: 1400px; margin: 0 auto;
+  padding: 0 var(--gutter) 80px;
+}
+@media (min-width: 900px) { .app { --gutter: 32px; } }
 
 .btn:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;

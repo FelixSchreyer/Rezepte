@@ -1,5 +1,6 @@
-// Phase dropdown, tag dropdown and the search field — everything that
-// narrows down which recipes the grid shows.
+// The patient status line, and the filter bar below it: search field,
+// phase dropdown and tag dropdown — everything that narrows down which
+// recipes the grid shows.
 
 import { PHASES, PHASE_MAP } from "../config.js";
 import { state } from "../state.js";
@@ -48,9 +49,9 @@ export function setPhaseStatus(id) {
   });
 }
 
-// Under the phase filter: the patient's own status picker, and for everyone
-// whose filter has moved away from the current status, a way back to it.
-// Nothing at all for a member while no status is set.
+// Status line above the filter bar: the patient's own status picker, and
+// for everyone whose filter has moved away from the current status, a way
+// back to it. Nothing at all for a member while no status is set.
 export function renderPhaseStatus() {
   var me = state.myProfile;
   var isPatient = !!me && me.role === "patient";
@@ -72,14 +73,20 @@ export function renderPhaseStatus() {
     select.addEventListener("change", function(e){ setPhaseStatus(e.target.value); });
     box.appendChild(el("div", { class: "phase-status-row" }, [
       el("span", { class: "lbl-inline", text: "How I'm doing" }),
-      el("span", { class: "phase-status-select" }, [select]),
-      myPhase ? el("span", { class: "phase-status-since", text: "since " + sinceLabel(me.currentPhaseAt) }) : null
+      el("span", { class: "phase-status-select" }, [
+        el("span", { class: "phase-status-dot", style: "background:" + (myPhase ? PHASE_MAP[myPhase].color : "var(--ink-faint)") }),
+        select
+      ]),
+      myPhase ? el("span", { class: "phase-status-since", text: "since " + sinceLabel(me.currentPhaseAt) }) : null,
+      // One's own status, with the filter moved off it: the way back sits
+      // right here instead of in a second line.
+      mine ? showBtn : null
     ]));
   }
 
-  // Another patient's status, or one's own when the filter has moved off it.
-  if (status && (!mine || showBtn)) {
-    var who = mine ? "Your status" : status.member.name.split(" ")[0];
+  // Another patient's status (and, for a member, the only status line).
+  if (status && !mine) {
+    var who = status.member.name.split(" ")[0];
     box.appendChild(el("div", { class: "phase-status-row phase-status-hint" }, [
       el("span", { class: "phase-status-dot", style: "background:" + PHASE_MAP[status.phase].color }),
       el("span", { text: who + ": " + PHASE_MAP[status.phase].short + " · since " + sinceLabel(status.at) }),
@@ -106,11 +113,7 @@ export function renderPhaseDropdown() {
   select.value = state.activePhase || "";
   select.addEventListener("change", function(e){ setActivePhase(e.target.value); });
   dropdown.appendChild(select);
-
-  return el("div", { class: "phase-row" }, [
-    el("span", { class: "lbl-inline", text: "Phase" }),
-    dropdown
-  ]);
+  return dropdown;
 }
 
 function activeTagList() {
@@ -165,11 +168,7 @@ export function renderTagFilter() {
     ]));
     wrap.appendChild(list);
   }
-
-  return el("div", { class: "phase-row" }, [
-    el("span", { class: "lbl-inline", text: "Filter" }),
-    wrap
-  ]);
+  return wrap;
 }
 
 // Close the tag menu on a click anywhere outside it, or on Escape.
@@ -194,4 +193,16 @@ export function renderSearch() {
   });
   wrap.appendChild(input);
   return wrap;
+}
+
+// Search, phase and tags in one bar: a single row on wide screens; on a
+// phone the search takes the first line and the two dropdowns share the
+// second. No visible labels — "All phases" / "All tags" say what they are,
+// and each control carries an aria-label.
+export function renderFilterBar() {
+  return el("div", { class: "filter-bar" }, [
+    renderSearch(),
+    renderPhaseDropdown(),
+    renderTagFilter()
+  ]);
 }

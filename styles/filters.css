@@ -1,33 +1,47 @@
-/* Phase dropdown, tag filter dropdown and the search field. */
+/* Patient status line, then the filter bar: search field, phase dropdown
+   and tag filter dropdown. */
 
-.phase-row {
-  display: flex; align-items: center; gap: 10px; margin-top: 16px;
+/* ---- Filter bar --------------------------------------------------------
+   Phones: search on its own line, phase and tags sharing the next one.
+   Wider screens: all three in one row, the search taking the free space.
+   All three controls share one height so the row lines up. */
+.filter-bar {
+  --filter-h: 42px;
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px;
+  margin-top: 16px;
 }
-.phase-row .lbl-inline {
-  font-size: 13px; font-weight: 600; color: var(--ink-soft); flex: none;
-  min-width: 42px; /* "Phase" and "Filter" line their dropdowns up */
+.filter-bar .search-wrap { flex: 1 1 100%; min-width: 0; }
+.filter-bar .phase-dropdown,
+.filter-bar .tag-filter { flex: 1 1 0; min-width: 0; }
+
+@media (min-width: 680px) {
+  .filter-bar .search-wrap { flex: 1 1 240px; }
+  .filter-bar .phase-dropdown { flex: 0 0 230px; }
+  .filter-bar .tag-filter { flex: 0 0 190px; }
 }
+
 .phase-dropdown {
   display: flex; align-items: center; gap: 9px;
+  height: var(--filter-h);
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: var(--radius);
   padding: 0 6px 0 12px;
-  flex: 1 1 auto;
-  max-width: 320px;
 }
 .phase-dropdown-dot {
   width: 10px; height: 10px; border-radius: 50%; flex: none;
 }
 .phase-dropdown select {
-  flex: 1 1 auto;
+  flex: 1 1 auto; min-width: 0;
+  height: 100%;
   border: none;
   background: transparent;
   color: var(--ink);
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 600;
-  padding: 10px 26px 10px 0;
+  padding: 0 26px 0 0;
+  text-overflow: ellipsis;
   appearance: none;
   -webkit-appearance: none;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M5 8l5 5 5-5' fill='none' stroke='%235B6455' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
@@ -42,15 +56,10 @@
 
 /* Tag filter: a button styled like the phase dropdown that opens a
    checklist popover underneath it. */
-.phase-row + .phase-row { margin-top: 10px; }
-.tag-filter {
-  position: relative;
-  flex: 1 1 auto;
-  max-width: 320px;
-}
+.tag-filter { position: relative; }
 .tag-dropdown {
-  width: 100%; max-width: none;
-  padding: 10px 12px;
+  width: 100%;
+  padding: 0 32px 0 12px;
   gap: 8px;
   color: var(--ink);
   font: inherit; font-size: 14.5px; font-weight: 600;
@@ -60,7 +69,6 @@
   background-repeat: no-repeat;
   background-position: right 8px center;
   background-size: 16px;
-  padding-right: 32px;
 }
 .tag-dropdown:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tag-dropdown-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -72,8 +80,11 @@
   background: var(--ink); color: var(--bg);
   font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center;
 }
+/* Opens under the button, right-aligned (the button is the bar's last
+   control), and at least as wide as a tag name needs. */
 .tag-menu {
-  position: absolute; left: 0; right: 0; top: calc(100% + 6px);
+  position: absolute; right: 0; top: calc(100% + 6px);
+  min-width: 100%; width: max-content; max-width: min(280px, calc(100vw - 32px));
   z-index: 15;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -97,13 +108,18 @@
   margin-top: 6px; padding: 8px 4px 2px;
 }
 
-.search-wrap { margin-top: 12px; }
+/* Search field with a magnifier on the left. */
 .search-wrap input {
   width: 100%;
-  padding: 11px 14px;
+  height: var(--filter-h, 42px);
+  padding: 0 14px 0 38px;
   border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%235B6455' stroke-width='1.6'/><path d='M12.6 12.6L17 17' fill='none' stroke='%235B6455' stroke-width='1.6' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  background-size: 17px;
   color: var(--ink);
   font-size: 15px;
 }
@@ -111,25 +127,40 @@
 
 /* Same iOS tap-to-zoom guard as in forms.css, for the fields styled here. */
 @media (max-width: 520px) {
-  .search-wrap input, .phase-dropdown select { font-size: 16px; }
+  .search-wrap input, .phase-dropdown select, .phase-status-select select { font-size: 16px; }
 }
 
-/* Under the phase filter: the patient's "How I'm doing" and the hint that
-   leads back to the current status (see renderPhaseStatus). */
-.phase-status { margin-top: 8px; }
-.phase-status + .phase-row { margin-top: 10px; }
+/* ---- Status line --------------------------------------------------------
+   Above the filter bar: the patient's "How I'm doing" picker (with the way
+   back when the filter has moved off it), or for everyone else the current
+   patient's status with that same way back (see renderPhaseStatus). */
+.phase-status { margin-top: 14px; }
 .phase-status-row {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
   font-size: 13px; color: var(--ink-soft);
+  min-height: 32px;
 }
 .phase-status-row + .phase-status-row { margin-top: 4px; }
 .phase-status-row .lbl-inline { font-weight: 600; flex: none; }
-.phase-status-select select {
-  border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--surface); color: var(--ink);
-  font-family: inherit; font-size: 13.5px; font-weight: 600;
-  padding: 6px 10px; cursor: pointer;
+/* A compact pill: the phase's colour dot and a borderless select. */
+.phase-status-select {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface);
+  padding: 0 4px 0 11px;
 }
+.phase-status-select select {
+  height: 100%;
+  border: none; background-color: transparent; color: var(--ink);
+  font-family: inherit; font-size: 13.5px; font-weight: 600;
+  padding: 0 24px 0 0; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M5 8l5 5 5-5' fill='none' stroke='%235B6455' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+  background-size: 14px;
+}
+.phase-status-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 999px; }
 .phase-status-since { color: var(--ink-faint); }
-.phase-status-hint { min-height: 30px; }
 .phase-status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }

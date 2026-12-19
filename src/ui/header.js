@@ -48,9 +48,9 @@ export function renderProfileChip() {
 export function renderHeader() {
   return el("header", { class: "top" }, [
     el("div", { class: "top-row" }, [
-      el("div", { class: "brand" }, [
-        el("h1", { text: "Gut & Grain" }),
-        el("span", { class: "tag", text: "your family's IBD-friendly recipe box" })
+      el("h1", { class: "brand" }, [
+        el("img", { class: "brand-icon", attrs: { src: "icons/apple-touch-icon.png", alt: "", width: "40", height: "40" } }),
+        el("span", { class: "brand-name", text: "Bug & Bear" })
       ]),
       el("div", { class: "top-actions" }, [
         el("button", { class: "btn btn-primary add-btn", attrs: { type: "button", "aria-label": "Add recipe" }, on: { click: openAddRecipe } }, [

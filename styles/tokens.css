@@ -5,6 +5,10 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 
+  /* Tells the browser which scheme its own parts (select menus, checkboxes,
+     scrollbars, autofill) should follow. */
+  color-scheme: light;
+
   --bg: #F1F3EC;
   --surface: #FFFFFF;
   --surface-sunk: #E7EBE1;
@@ -28,28 +32,32 @@
 }
 * { box-sizing: border-box; }
 
+/* Dark scheme: a deep forest green rather than near-black, so the green
+   carries the look; cards sit a clear step lighter than the page. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1A1D17;
-    --surface: #23271F;
-    --surface-sunk: #1F231B;
-    --ink: #ECEEE6;
-    --ink-soft: #ABB39C;
-    --ink-faint: #767F6C;
-    --line: #343A2B;
-    --accent: #8FB088;
-    --accent-ink: #16190F;
+    color-scheme: dark;
+    --bg: #243128;
+    --surface: #2E3D33;
+    --surface-sunk: #29372E;
+    --ink: #EEF1E8;
+    --ink-soft: #B7C0A9;
+    --ink-faint: #8F9A86;
+    --line: #405144;
+    --accent: #9BBE92;
+    --accent-ink: #16200F;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #1A1D17;
-  --surface: #23271F;
-  --surface-sunk: #1F231B;
-  --ink: #ECEEE6;
-  --ink-soft: #ABB39C;
-  --ink-faint: #767F6C;
-  --line: #343A2B;
-  --accent: #8FB088;
-  --accent-ink: #16190F;
+  color-scheme: dark;
+  --bg: #243128;
+  --surface: #2E3D33;
+  --surface-sunk: #29372E;
+  --ink: #EEF1E8;
+  --ink-soft: #B7C0A9;
+  --ink-faint: #8F9A86;
+  --line: #405144;
+  --accent: #9BBE92;
+  --accent-ink: #16200F;
 }
 

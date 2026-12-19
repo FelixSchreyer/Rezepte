@@ -89,9 +89,9 @@
   display: flex; gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 20px;
-  margin: 0 -20px;
-  padding: 2px 20px 8px;
+  scroll-padding: 0 var(--gutter);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 2px var(--gutter) 8px;
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }

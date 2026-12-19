@@ -110,7 +110,7 @@ src/
     screens.js      Loading / connection-failed / waiting / no-access screens
     auth.js         Sign-in and create-account screen
     header.js       Sticky top bar
-    filters.js      Phase dropdown, tag filter dropdown, search
+    filters.js      Status line; filter bar (search, phase, tags)
     grid.js         Home shelves (all + per tag), results grid, cards
     modal.js        Overlay shell + which modal is open
     onboarding.js   Name + role form (first run, and "Your details")
