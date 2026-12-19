@@ -106,10 +106,10 @@ describe("mapRating", function () {
   it("maps recipe_id to recipeId and keeps the rest", function () {
     expect(mapRating({
       id: "rt1", recipe_id: "r1", uid: "u1", name: "Alex",
-      stars: 4, tolerance: "medium", comment: "ok", created_at: 1700000000000
+      stars: 4, comment: "ok", created_at: 1700000000000
     })).toEqual({
       id: "rt1", recipeId: "r1", uid: "u1", name: "Alex",
-      stars: 4, tolerance: "medium", comment: "ok", createdAt: 1700000000000
+      stars: 4, comment: "ok", createdAt: 1700000000000
     });
   });
 });

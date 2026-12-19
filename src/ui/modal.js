@@ -46,7 +46,7 @@ export function openEditRecipe(recipeId) {
   render();
 }
 export function openDetail(recipeId) {
-  state.modal = { type: "detail", recipeId: recipeId, ratingStars: 0, ratingTol: "", ratingComment: "" };
+  state.modal = { type: "detail", recipeId: recipeId, ratingStars: 0, ratingComment: "" };
   render();
 }
 export function openShopping() {

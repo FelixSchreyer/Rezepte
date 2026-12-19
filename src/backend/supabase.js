@@ -385,7 +385,6 @@ export const Backend = (function () {
         uid: uid,
         name: data.name,
         stars: data.stars,
-        tolerance: data.tolerance,
         comment: data.comment,
         created_at: data.createdAt
       }, { onConflict: "recipe_id,uid" }));

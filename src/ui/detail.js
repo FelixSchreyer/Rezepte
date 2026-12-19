@@ -1,6 +1,7 @@
-// Recipe detail panel and the rating form inside it (patients only).
+// Recipe detail panel and the rating form inside it. Ratings are about
+// taste; how well the patient tolerated a meal comes from the daily check-in.
 
-import { PHASE_MAP, TOLERANCE, TOL_MAP } from "../config.js";
+import { PHASE_MAP } from "../config.js";
 import { state } from "../state.js";
 import { el, sinceLabel } from "../lib/dom.js";
 import { ratingsFor, ratingSummary, starString, recipePhases } from "../lib/recipes.js";
@@ -73,8 +74,7 @@ export function renderDetail(m) {
       el("span", { class: "who" }, [
         document.createTextNode(rt.name + " "),
         el("span", { class: "stars", text: starString(rt.stars) })
-      ]),
-      el("span", { class: "tol", text: TOL_MAP[rt.tolerance] ? TOL_MAP[rt.tolerance].label : "" })
+      ])
     ]);
     item.appendChild(head);
     if (rt.comment) item.appendChild(el("div", { class: "comment", text: rt.comment }));
@@ -82,11 +82,7 @@ export function renderDetail(m) {
   });
   wrap.appendChild(ratingSection);
 
-  if (state.myProfile && state.myProfile.role === "patient") {
-    wrap.appendChild(renderRatingForm(m, r));
-  } else {
-    wrap.appendChild(el("div", { class: "helper-banner", text: "Only the patient role can rate recipes. Switch your role from the profile chip if that's you." }));
-  }
+  wrap.appendChild(renderRatingForm(m, r));
 
   wrap.appendChild(renderRecipeActions(m, r, rs.length));
 
@@ -362,7 +358,7 @@ function renderDetailPhoto(m, r) {
 
 export function renderRatingForm(m, r) {
   var existing = state.ratings.find(function(rt){ return rt.recipeId === r.id && rt.uid === state.uid; });
-  if (m.ratingStars === 0 && existing) { m.ratingStars = existing.stars; m.ratingTol = existing.tolerance; m.ratingComment = existing.comment || ""; }
+  if (m.ratingStars === 0 && existing) { m.ratingStars = existing.stars; m.ratingComment = existing.comment || ""; }
 
   var section = el("div", { class: "detail-section" }, [ el("h4", { text: existing ? "Update your rating" : "Rate this recipe" }) ]);
 
@@ -377,14 +373,6 @@ export function renderRatingForm(m, r) {
   }
   section.appendChild(picker);
 
-  var tolRow = el("div", { class: "tol-picker", style: "margin-top:10px;" });
-  TOLERANCE.forEach(function(t){
-    var b = el("button", { class: "tol-btn", attrs: { type: "button" }, text: t.label });
-    b.dataset.on = String(m.ratingTol === t.id);
-    b.addEventListener("click", function(){ m.ratingTol = t.id; renderModalInPlace(); });
-    tolRow.appendChild(b);
-  });
-  section.appendChild(tolRow);
 
   var commentArea = el("textarea", { attrs: { placeholder: "Anything worth noting? (optional)" }, style: "margin-top:10px;" });
   commentArea.value = m.ratingComment;
@@ -403,14 +391,12 @@ export function renderRatingForm(m, r) {
 
 export function submitRating(m, r) {
   if (!m.ratingStars) { m.ratingError = "Pick a star rating."; renderModalInPlace(); return; }
-  if (!m.ratingTol) { m.ratingError = "Pick how well it was tolerated."; renderModalInPlace(); return; }
   m.ratingError = "";
   var data = {
     recipeId: r.id,
     uid: state.uid,
     name: state.myProfile.name,
     stars: m.ratingStars,
-    tolerance: m.ratingTol,
     comment: m.ratingComment.trim(),
     createdAt: Date.now()
   };

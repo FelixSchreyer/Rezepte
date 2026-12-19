@@ -256,7 +256,7 @@ describe("render — filters and photos", function () {
   });
 
   it("offers to add a photo in the detail view of a recipe without one", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
     expect(root.querySelector(".detail-photo .photo-pick").textContent).toBe("Add a photo");
   });
@@ -264,7 +264,7 @@ describe("render — filters and photos", function () {
 
 describe("render — shopping list", function () {
   function detail() {
-    return { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" };
+    return { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" };
   }
 
   it("shows the cart with the number of planned recipes", function () {
@@ -334,7 +334,7 @@ describe("render — shopping list", function () {
 
 describe("back (swipe right / system back)", function () {
   it("closes a recipe back to the list", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
     goBack();
     expect(state.modal).toBeNull();
@@ -420,7 +420,7 @@ describe("render — account panel", function () {
   });
 
   it("shows no badge when nothing is waiting", function () {
-    setState({ recipes: [fresh], ratings: [{ id: "rt", recipeId: "fresh", uid: "mock-user-alex", stars: 4, tolerance: "good" }] });
+    setState({ recipes: [fresh], ratings: [{ id: "rt", recipeId: "fresh", uid: "mock-user-alex", stars: 4 }] });
     render();
     expect(root.querySelectorAll(".profile-chip .icon-badge")).toHaveLength(0);
   });
@@ -477,7 +477,7 @@ describe("render — account panel", function () {
 
 describe("render — modals", function () {
   it("renders the detail panel for an open recipe", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
     expect(root.querySelectorAll(".overlay")).toHaveLength(1);
     expect(root.textContent).toContain("Soft rice congee");
@@ -497,7 +497,7 @@ describe("render — modals", function () {
     expect(card.querySelectorAll(".phase-dots span[style]")).toHaveLength(1);
     expect(card.querySelector(".phase-name").textContent).toBe("Moderate");
 
-    setState({ recipes: [r], modal: { type: "detail", recipeId: "x", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: [r], modal: { type: "detail", recipeId: "x", ratingStars: 0, ratingComment: "" } });
     render();
     var chips = root.querySelectorAll(".detail-phase-dots span");
     expect(chips).toHaveLength(1);
@@ -505,7 +505,7 @@ describe("render — modals", function () {
   });
 
   it("opens a recipe in the form, filled in, from \"Edit recipe\"", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
     var edit = Array.from(root.querySelectorAll(".overlay button")).filter(function (b) { return b.textContent === "Edit recipe"; })[0];
     edit.click();
@@ -519,7 +519,7 @@ describe("render — modals", function () {
   });
 
   it("offers \"Delete recipe\" only to whoever added it, or an admin", function () {
-    function detail(id) { return { type: "detail", recipeId: id, ratingStars: 0, ratingTol: "", ratingComment: "" }; }
+    function detail(id) { return { type: "detail", recipeId: id, ratingStars: 0, ratingComment: "" }; }
     setState({ recipes: SEED_RECIPES, modal: detail("r-eggs") });   // added by Alex, the signed-in user
     render();
     expect(root.querySelectorAll(".detail-delete-btn")).toHaveLength(1);
@@ -535,8 +535,8 @@ describe("render — modals", function () {
   });
 
   it("asks again before deleting, naming the ratings that go with it", function () {
-    var ratings = [{ id: "rt", recipeId: "r-eggs", uid: "mock-user-alex", name: "Alex", stars: 4, tolerance: "good", comment: "", createdAt: 1 }];
-    setState({ recipes: SEED_RECIPES, ratings: ratings, modal: { type: "detail", recipeId: "r-eggs", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    var ratings = [{ id: "rt", recipeId: "r-eggs", uid: "mock-user-alex", name: "Alex", stars: 4, comment: "", createdAt: 1 }];
+    setState({ recipes: SEED_RECIPES, ratings: ratings, modal: { type: "detail", recipeId: "r-eggs", ratingStars: 0, ratingComment: "" } });
     render();
     root.querySelector(".detail-delete-btn").click();
     expect(state.modal.confirmDelete).toBe(true);
@@ -544,7 +544,7 @@ describe("render — modals", function () {
   });
 
   it("doesn't replay the panel's slide-in when a star is tapped", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
     expect(root.querySelector(".panel").classList.contains("settled")).toBe(false);
     root.querySelectorAll(".star-picker button")[3].click();
@@ -555,15 +555,15 @@ describe("render — modals", function () {
   });
 
   it("still slides a different panel in", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
-    state.modal = { type: "detail", recipeId: "r-eggs", ratingStars: 0, ratingTol: "", ratingComment: "" };
+    state.modal = { type: "detail", recipeId: "r-eggs", ratingStars: 0, ratingComment: "" };
     render();
     expect(root.querySelector(".panel").classList.contains("settled")).toBe(false);
   });
 
   it("goes back to the recipe when editing is closed", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
     Array.from(root.querySelectorAll(".overlay button")).filter(function (b) { return b.textContent === "Edit recipe"; })[0].click();
     root.querySelector(".overlay .close-x").click();
@@ -629,7 +629,7 @@ describe("render — cooked and the daily check-in", function () {
   }
 
   it("offers \"Cooked\" on a recipe, with the hold hint until it was cooked once", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingTol: "", ratingComment: "" } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingComment: "" } });
     render();
     expect(root.querySelectorAll(".cook-btn")).toHaveLength(1);
     expect(root.querySelector(".detail-cook-last").textContent).toContain("hold to pick a time");
@@ -639,21 +639,21 @@ describe("render — cooked and the daily check-in", function () {
     setState({
       recipes: SEED_RECIPES,
       cookEvents: [{ id: "c1", recipeId: congee.id, cookedAt: Date.now() - 60000, cookedBy: "mock-user-sam" }],
-      modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingTol: "", ratingComment: "" }
+      modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingComment: "" }
     });
     render();
     expect(root.querySelector(".detail-cook-last").textContent).toContain("Last cooked today");
   });
 
   it("shows Change time and Undo right after logging", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingTol: "", ratingComment: "", cookNote: { id: "c1", at: Date.now() } } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingComment: "", cookNote: { id: "c1", at: Date.now() } } });
     render();
     expect(root.querySelector(".detail-cook-note").textContent).toContain("Change time");
     expect(root.querySelector(".detail-cook-note").textContent).toContain("Undo");
   });
 
   it("offers quick picks and a date-time field when picking a time", function () {
-    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingTol: "", ratingComment: "", cookPicker: { id: null, value: "2026-11-09T19:00" } } });
+    setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingComment: "", cookPicker: { id: null, value: "2026-11-09T19:00" } } });
     render();
     expect(root.querySelector(".cook-picker input[type=datetime-local]").value).toBe("2026-11-09T19:00");
     expect(root.textContent).toContain("Yesterday, dinner");
@@ -710,5 +710,20 @@ describe("render — cooked and the daily check-in", function () {
     render();
     expect(root.querySelector(".overlay input[type=time]").value).toBe("21:15");
     expect(root.querySelectorAll(".reminder-note")).toHaveLength(1);
+  });
+});
+
+describe("render — ratings are for everyone", function () {
+  it("shows a member the rating form with stars and comment only", function () {
+    setState({
+      myProfile: { id: "mock-user-sam", email: "sam@example.com", name: "Sam Moreau", role: "member", status: "approved", isAdmin: false, joinedAt: 1 },
+      uid: "mock-user-sam",
+      recipes: SEED_RECIPES,
+      modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" }
+    });
+    render();
+    expect(root.querySelectorAll(".star-picker")).toHaveLength(1);
+    expect(root.querySelectorAll(".overlay textarea")).toHaveLength(1);
+    expect(root.textContent.indexOf("tolerated")).toBe(-1);
   });
 });

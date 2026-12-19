@@ -54,7 +54,6 @@ export function mapRating(row) {
     uid: row.uid,
     name: row.name,
     stars: row.stars,
-    tolerance: row.tolerance,
     comment: row.comment,
     createdAt: row.created_at
   };

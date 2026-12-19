@@ -30,7 +30,7 @@ function recipe(over) {
 }
 
 function rating(over) {
-  var base = { id: "rt", recipeId: "x", uid: "u", name: "A", stars: 5, tolerance: "good", comment: "", createdAt: 0 };
+  var base = { id: "rt", recipeId: "x", uid: "u", name: "A", stars: 5, comment: "", createdAt: 0 };
   Object.keys(over || {}).forEach(function (k) { base[k] = over[k]; });
   return base;
 }
@@ -86,28 +86,12 @@ describe("ratingSummary", function () {
     expect(ratingSummary("x").count).toBe(3);
   });
 
-  it("reports the majority tolerance", function () {
-    setState({
-      ratings: [
-        rating({ tolerance: "poor" }),
-        rating({ tolerance: "poor" }),
-        rating({ tolerance: "good" })
-      ]
-    });
-    expect(ratingSummary("x").tolerance).toBe("poor");
-  });
 
   it("treats a missing star value as zero rather than NaN", function () {
     setState({ ratings: [rating({ stars: 4 }), rating({ stars: undefined })] });
     expect(ratingSummary("x").avg).toBeCloseTo(2);
   });
 
-  it("breaks a tolerance tie towards the better outcome", function () {
-    // Documents current behaviour: 'good' is the seed value and only a strictly
-    // larger count displaces it, so a 1–1 tie stays 'good'.
-    setState({ ratings: [rating({ tolerance: "good" }), rating({ tolerance: "poor" })] });
-    expect(ratingSummary("x").tolerance).toBe("good");
-  });
 });
 
 describe("recipePhases", function () {

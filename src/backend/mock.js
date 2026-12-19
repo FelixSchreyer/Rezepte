@@ -436,7 +436,6 @@ export const MockBackend = {
 
     if (existing) {
       existing.stars = data.stars;
-      existing.tolerance = data.tolerance;
       existing.comment = data.comment;
       existing.createdAt = data.createdAt;
     } else {
@@ -446,7 +445,6 @@ export const MockBackend = {
         uid: uid,
         name: data.name,
         stars: data.stars,
-        tolerance: data.tolerance,
         comment: data.comment,
         createdAt: data.createdAt
       });

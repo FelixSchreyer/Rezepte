@@ -1,7 +1,7 @@
 // The recipe list on the home screen: tag shelves or a results grid, the
 // cards with their rating summaries, and the empty state.
 
-import { PHASES, PHASE_MAP, TOL_MAP } from "../config.js";
+import { PHASES, PHASE_MAP } from "../config.js";
 import { root, state } from "../state.js";
 import { el } from "../lib/dom.js";
 import { allTags, filteredRecipes, ratingSummary, starString, recipePhases } from "../lib/recipes.js";
@@ -123,7 +123,7 @@ export function renderCard(r) {
   var ratingRow = el("div", { class: "rating-row" });
   if (summary) {
     ratingRow.appendChild(el("span", { class: "stars", text: starString(summary.avg) }));
-    ratingRow.appendChild(el("span", { text: summary.avg.toFixed(1) + " · " + TOL_MAP[summary.tolerance].label + " · " + summary.count + " rating" + (summary.count > 1 ? "s" : "") }));
+    ratingRow.appendChild(el("span", { text: summary.avg.toFixed(1) + " · " + summary.count + " rating" + (summary.count > 1 ? "s" : "") }));
   } else {
     ratingRow.appendChild(el("span", { text: "No ratings yet" }));
   }

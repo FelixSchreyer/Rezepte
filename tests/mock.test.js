@@ -439,7 +439,7 @@ describe("MockBackend — ratings", function () {
   beforeAll(reset);
 
   function ratingData(over) {
-    var base = { name: "Alex Moreau", stars: 4, tolerance: "good", comment: "", createdAt: 10 };
+    var base = { name: "Alex Moreau", stars: 4, comment: "", createdAt: 10 };
     Object.keys(over || {}).forEach(function (k) { base[k] = over[k]; });
     return base;
   }
@@ -457,7 +457,7 @@ describe("MockBackend — ratings", function () {
     var got = [];
     var off = MockBackend.onRatings(function (rows) { got = rows; });
     await MockBackend.upsertRating("r-stirfry", ALEX, ratingData({ stars: 5 }));
-    await MockBackend.upsertRating("r-stirfry", ALEX, ratingData({ stars: 2, tolerance: "poor", comment: "changed my mind" }));
+    await MockBackend.upsertRating("r-stirfry", ALEX, ratingData({ stars: 2, comment: "changed my mind" }));
     off();
     var mine = got.filter(function (r) { return r.recipeId === "r-stirfry" && r.uid === ALEX; });
     expect(mine).toHaveLength(1);
@@ -586,7 +586,7 @@ describe("MockBackend — shape of returned rows", function () {
   it("returns ratings with recipeId, not recipe_id", async function () {
     var got = [];
     var off = MockBackend.onRatings(function (rows) { got = rows; });
-    await MockBackend.upsertRating("r-oats", ALEX, { name: "Alex", stars: 1, tolerance: "poor", comment: "", createdAt: 6 });
+    await MockBackend.upsertRating("r-oats", ALEX, { name: "Alex", stars: 1, comment: "", createdAt: 6 });
     off();
     var rt = got.filter(function (r) { return r.recipeId === "r-oats" && r.uid === ALEX; })[0];
     expect(typeof rt.recipeId).toBe("string");

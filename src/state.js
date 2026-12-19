@@ -16,7 +16,7 @@ export var state = {
   recipes: [],           // [{id, ...data}]
   photoUrls: {},         // photoPath -> displayable URL (see boot.js)
   photoUrlsAt: 0,        // when photoUrls was last filled from scratch
-  ratings: [],           // [{id, recipeId, uid, name, stars, tolerance, comment}]
+  ratings: [],           // [{id, recipeId, uid, name, stars, comment}] — taste only
   shopping: [],          // [{recipeId, people, addedBy, addedAt}] — the family's list
   shoppingTidy: null,
   cookEvents: [],        // [{id, recipeId, cookedAt, cookedBy}] — "Cooked", counts as eaten by the patient

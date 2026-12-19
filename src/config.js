@@ -1,5 +1,5 @@
 // Static configuration: backend credentials and the domain vocabulary
-// (illness phases, dietary tags, tolerance levels) the whole app shares.
+// (illness phases, dietary tags, check-in answers) the whole app shares.
 //
 // The Supabase key below is the *publishable* key. It is safe in client
 // source: every table is guarded by row-level security (see db/schema.sql).
@@ -19,16 +19,8 @@ PHASES.forEach(function(p){ PHASE_MAP[p.id] = p; });
 
 export var BASE_TAGS = ["Low-Carb", "Gluten-free", "Lactose-free", "Breakfast", "Lunch", "Dinner"];
 
-export var TOLERANCE = [
-  { id: "good", label: "Well tolerated" },
-  { id: "medium", label: "Mixed" },
-  { id: "poor", label: "Poorly tolerated" }
-];
-export var TOL_MAP = {};
-TOLERANCE.forEach(function(t){ TOL_MAP[t.id] = t; });
-
-// The patient's daily check-in: how they were doing that day. Same ids as
-// TOLERANCE, so the two can be read side by side later.
+// The patient's daily check-in: how they were doing that day. This is where
+// tolerance is recorded — ratings are about taste only.
 export var CHECKIN_STATES = [
   { id: "good",   emoji: "😊", label: "Good" },
   { id: "medium", emoji: "😐", label: "So-so" },

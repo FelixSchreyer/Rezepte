@@ -1,8 +1,8 @@
 // Sample data for the mock backend. Chosen to exercise the UI rather than to
 // be good medical advice: every phase has at least one recipe, tags overlap so
 // multi-tag filtering has something to narrow, one recipe carries a custom tag
-// not in BASE_TAGS, and ratings cover all three tolerance levels plus a recipe
-// with no ratings at all (so the "No ratings yet" path shows up).
+// not in BASE_TAGS, and ratings span the star range plus a recipe with no
+// ratings at all (so the "No ratings yet" path shows up).
 
 var DAY = 24 * 60 * 60 * 1000;
 var T0 = Date.UTC(2026, 0, 12);
@@ -119,42 +119,41 @@ export var SEED_RECIPES = [
   }
 ];
 
-// Alex is the only patient, so every rating is theirs — same as the real app,
-// where the rating form is shown to the patient role only.
+// All seeded ratings are Alex's; any member may rate.
 export var SEED_RATINGS = [
   {
     id: "rt-1", recipeId: "r-congee", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 5, tolerance: "good", comment: "The one thing that always works on a bad day.",
+    stars: 5, comment: "The one thing that always works on a bad day.",
     createdAt: T0 + 5 * DAY
   },
   {
     id: "rt-2", recipeId: "r-broth", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 4, tolerance: "good", comment: "Easy, though not exactly a meal.",
+    stars: 4, comment: "Easy, though not exactly a meal.",
     createdAt: T0 + 7 * DAY
   },
   {
     id: "rt-3", recipeId: "r-eggs", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 4, tolerance: "medium", comment: "Fine in small portions. Half this much next time.",
+    stars: 4, comment: "Fine in small portions. Half this much next time.",
     createdAt: T0 + 8 * DAY
   },
   {
     id: "rt-4", recipeId: "r-squash", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 5, tolerance: "good", comment: "",
+    stars: 5, comment: "",
     createdAt: T0 + 11 * DAY
   },
   {
     id: "rt-5", recipeId: "r-salmon", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 3, tolerance: "medium", comment: "Salmon was good, mash sat heavily.",
+    stars: 3, comment: "Salmon was good, mash sat heavily.",
     createdAt: T0 + 14 * DAY
   },
   {
     id: "rt-6", recipeId: "r-oats", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 2, tolerance: "poor", comment: "Too much fibre even with the pear peeled. Not again during a flare.",
+    stars: 2, comment: "Too much fibre even with the pear peeled. Not again during a flare.",
     createdAt: T0 + 17 * DAY
   },
   {
     id: "rt-7", recipeId: "r-lentil", uid: "mock-user-alex", name: "Alex Moreau",
-    stars: 4, tolerance: "poor", comment: "Tasted great, regretted it later. Remission only, and half a bowl.",
+    stars: 4, comment: "Tasted great, regretted it later. Remission only, and half a bowl.",
     createdAt: T0 + 23 * DAY
   }
   // r-stirfry deliberately has no ratings, to exercise the empty path.

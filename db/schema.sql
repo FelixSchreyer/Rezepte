@@ -133,7 +133,6 @@ create table if not exists public.ratings (
   uid uuid not null references auth.users(id) on delete cascade,
   name text not null,
   stars int not null check (stars between 1 and 5),
-  tolerance text not null check (tolerance in ('good', 'medium', 'poor')),
   comment text default '',
   created_at bigint not null,
   unique (recipe_id, uid)

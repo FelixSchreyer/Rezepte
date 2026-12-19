@@ -29,7 +29,7 @@ caret position mid-typing:
 
 - `renderGridInPlace()` — swaps only `.recipes` (shelves or results grid), used by the search field.
 - `renderModalInPlace()` — swaps only `.overlay`, used by form validation and
-  the star/tolerance pickers.
+  the star picker.
 
 Modal draft state (a half-filled add-recipe form) lives on `state.modal`, so
 these in-place swaps preserve it.
@@ -198,9 +198,9 @@ and `render()` swaps in the app.
 ## Roles
 
 `member` and `patient` are stored on the member row, independently of
-admin. Only `patient` sees the rating form — the app states this in a banner
-rather than hiding it silently. This is a UI convention, not a security
-boundary: the RLS policies let any approved member insert their own rating.
+admin. Every member may rate recipes; ratings are about taste. Tolerance is
+the patient's daily check-in, and "Recipes to rate" is shown to the patient
+only. Which role sees what is a UI convention, not a security boundary.
 
 ## Phase status
 
@@ -302,8 +302,7 @@ verdict per recipe (which is what a rating is):
   another time, for leftovers or a late entry. Only whoever logged an event
   may move or undo it.
 - **How the patient was doing each day** — `checkins`, one row per patient
-  and local day (`"2026-11-10"`), `good` / `medium` / `poor` like the
-  tolerance ids. Each row also keeps the patient's phase status at the time,
+  and local day (`"2026-11-10"`), `good` / `medium` / `poor`. Each row also keeps the patient's phase status at the time,
   since `members` only holds the current one.
 
 The check-in is asked once a day. In the app, `checkinDue()` in

@@ -1,8 +1,8 @@
 # Gut & Grain
 
 A shared, IBD-friendly recipe box for one family. Recipes are tagged with the
-illness phase they suit; the patient rates them for taste and tolerance, and
-everyone sees the results live on their own device.
+illness phase they suit; the family rates them for taste, the patient
+says once a day how they're doing, and everyone sees the results live on their own device.
 
 Plain HTML/CSS/JS — no framework, no bundler, no `npm install`.
 
@@ -87,7 +87,7 @@ icons/
 src/
   main.js           Entry point: first paint, then init()
   boot.js           Lifecycle: connect, sign in, load profile, subscribe
-  config.js         Backend credentials, phases, tags, tolerance levels
+  config.js         Backend credentials, phases, tags, check-in answers
   state.js          The single mutable `state` object + the #root node
   backend/
     index.js        Picks the adapter: ?mock in the URL, or real Supabase
@@ -139,6 +139,7 @@ db/
   migrate-006-phase-status.sql  Adds the patient's phase status ("How I'm doing")
   migrate-007-cooking-checkins.sql  Adds "Cooked", the daily check-in and push reminders
   migrate-008-ingredients.sql  Keeps a cooked recipe's ingredients; ingredient matches
+  migrate-009-ratings-without-tolerance.sql  Drops tolerance from ratings (deletes those answers)
 docs/
   architecture.md   How the pieces fit together
 ```

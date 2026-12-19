@@ -40,12 +40,9 @@ export function ratingsFor(recipeId) {
 export function ratingSummary(recipeId) {
   var rs = ratingsFor(recipeId);
   if (!rs.length) return null;
-  var sum = 0, tolCount = { good: 0, medium: 0, poor: 0 };
-  rs.forEach(function(r){ sum += (r.stars||0); tolCount[r.tolerance] = (tolCount[r.tolerance]||0) + 1; });
-  var avg = sum / rs.length;
-  var bestTol = "good";
-  Object.keys(tolCount).forEach(function(k){ if (tolCount[k] > (tolCount[bestTol]||0)) bestTol = k; });
-  return { avg: avg, count: rs.length, tolerance: bestTol };
+  var sum = 0;
+  rs.forEach(function(r){ sum += (r.stars||0); });
+  return { avg: sum / rs.length, count: rs.length };
 }
 
 // Recipes waiting for the signed-in patient's rating — what the header bell
