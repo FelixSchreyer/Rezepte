@@ -3,7 +3,7 @@
 // things that aren't clearly the same, never produce a wrong amount.
 
 import { describe, it, expect } from "./harness.js";
-import { parseIngredient, aggregateIngredients, shoppingEntries } from "../src/lib/shopping.js";
+import { parseIngredient, aggregateIngredients, shoppingEntries, leftOutLines } from "../src/lib/shopping.js";
 
 function sum(texts, factor) {
   return aggregateIngredients(texts.map(function (t) { return { text: t, factor: factor || 1 }; }));
@@ -109,5 +109,12 @@ describe("shoppingEntries", function () {
 
   it("skips entries whose recipe is gone", function () {
     expect(shoppingEntries([{ recipeId: "zzz", people: 2 }], recipes)).toEqual([]);
+  });
+
+  it("leaves out the lines ticked off as already at home", function () {
+    var r = [{ id: "d", servings: 2, ingredients: ["200 g rice", "1 tsp salt", "1 onion"] }];
+    var entries = shoppingEntries([{ recipeId: "d", people: 2, leftOut: ["1 tsp salt", "gone from the recipe"] }], r);
+    expect(aggregateIngredients(entries)).toEqual(["1 onion", "200 g rice"]);
+    expect(leftOutLines({ leftOut: ["1 tsp salt", "gone from the recipe"] }, r[0])).toEqual(["1 tsp salt"]);
   });
 });

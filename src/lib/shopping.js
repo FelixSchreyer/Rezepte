@@ -166,6 +166,9 @@ export var DEFAULT_SERVINGS = 2;
 
 // The recipes on the list, expanded into { text, factor } entries: each
 // recipe scaled from the people it serves to the people it is cooked for.
+// Lines ticked off as "have that already" when it was added (item.leftOut)
+// are skipped; one that no longer matches (the recipe was edited since)
+// simply leaves nothing out.
 export function shoppingEntries(items, recipes) {
   var byId = {};
   recipes.forEach(function (r) { byId[r.id] = r; });
@@ -174,7 +177,17 @@ export function shoppingEntries(items, recipes) {
     var r = byId[item.recipeId];
     if (!r) return;
     var factor = (item.people || DEFAULT_SERVINGS) / (r.servings || DEFAULT_SERVINGS);
-    (r.ingredients || []).forEach(function (text) { out.push({ text: text, factor: factor }); });
+    var skip = item.leftOut || [];
+    (r.ingredients || []).forEach(function (text) {
+      if (skip.indexOf(text) === -1) out.push({ text: text, factor: factor });
+    });
   });
   return out;
+}
+
+// The left-out lines that still are in the recipe — what to show as
+// "without …".
+export function leftOutLines(item, recipe) {
+  var ings = (recipe && recipe.ingredients) || [];
+  return ((item && item.leftOut) || []).filter(function (t) { return ings.indexOf(t) !== -1; });
 }

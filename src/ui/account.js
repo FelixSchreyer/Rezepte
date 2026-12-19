@@ -4,6 +4,7 @@
 //   menu      who you are + the rows below
 //   ratings   recipes waiting for your rating   (patients only)
 //   reminder  daily check-in time + push        (patients only)
+//   phase     current phase, shared with all    (patients only)
 //   members   access requests + member list     (admins only)
 //   ingredients  how eaten ingredients were matched, with corrections (admins only)
 //   details   name + role
@@ -25,6 +26,8 @@ import { renderMembers } from "./members.js";
 import { renderProfileFields } from "./onboarding.js";
 import { renderReminder } from "./reminder.js";
 import { renderIngredients } from "./ingredients.js";
+import { renderPhasePicker } from "./filters.js";
+import { PHASE_MAP } from "../config.js";
 
 var ICONS = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -32,6 +35,7 @@ var ICONS = {
   checkin: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
   ingredients: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  phase: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   signout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'
 };
@@ -65,6 +69,7 @@ var PAGES = {
   members: { title: "Members & requests", body: function(m){ return renderMembers(m); } },
   details: { title: "Your details", body: function(m){ return renderProfileFields(m); } },
   reminder: { title: "Daily reminder", body: function(m){ return renderReminder(m); } },
+  phase: { title: "Current phase", body: function(){ return renderPhasePicker(); } },
   ingredients: { title: "Ingredients", body: function(m){ return renderIngredients(m); } }
 };
 
@@ -111,7 +116,12 @@ function renderMenu() {
   }
   if (activity.length) wrap.appendChild(group(activity));
 
-  var settings = [ row("person", "Your details", 0, "details") ];
+  var settings = [];
+  if (me.role === "patient") {
+    var phase = me.currentPhase && PHASE_MAP[me.currentPhase];
+    settings.push(row("phase", "Current phase", 0, "phase", phase ? phase.short : "Not set"));
+  }
+  settings.push(row("person", "Your details", 0, "details"));
   if (me.role === "patient") settings.push(row("clock", "Daily reminder", 0, "reminder"));
   wrap.appendChild(group(settings));
 
@@ -129,7 +139,7 @@ function group(rows) {
 }
 
 // A row that drills into one of the PAGES.
-function row(iconName, label, count, view) {
+function row(iconName, label, count, view, value) {
   return actionRow(iconName, label, count, function(){
     var m = state.modal;
     m.view = view;
@@ -140,13 +150,15 @@ function row(iconName, label, count, view) {
     if (view === "reminder") { m.pushOn = undefined; m.pushChecking = false; m.pushBusy = false; }
     if (view === "ingredients") { m.editKey = ""; m.search = ""; m.matching = false; }
     render();
-  });
+  }, value);
 }
 
-function actionRow(iconName, label, count, onClick) {
+// `value`, if given, is the setting's current value, shown before the chevron.
+function actionRow(iconName, label, count, onClick, value) {
   return el("button", { class: "settings-row", attrs: { type: "button" }, on: { click: onClick } }, [
     icon(iconName),
     el("span", { class: "settings-label", text: label }),
+    value ? el("span", { class: "settings-value", text: value }) : null,
     count ? el("span", { class: "settings-count", attrs: { "aria-label": count + " open" }, text: count > 99 ? "99+" : String(count) }) : null,
     el("span", { class: "settings-chevron", attrs: { "aria-hidden": "true" }, text: "›" })
   ]);

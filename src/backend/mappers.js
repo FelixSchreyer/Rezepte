@@ -43,7 +43,8 @@ export function mapShoppingItem(row) {
     recipeId: row.recipe_id,
     people: row.people,
     addedBy: row.added_by,
-    addedAt: row.added_at
+    addedAt: row.added_at,
+    leftOut: row.left_out || []
   };
 }
 

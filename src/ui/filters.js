@@ -21,11 +21,11 @@ export function setActivePhase(id) {
   render();
 }
 
-var statusError = "";
+var statusError = "";   // shown on the "Current phase" page (renderPhasePicker)
 
-// A patient's "How I'm doing": shared with everyone, and it moves every
-// filter onto that phase, the patient's own included. Shown at once; put
-// back if the save fails.
+// A patient's current phase ("how I'm doing"): shared with everyone, and it
+// moves every filter onto that phase, the patient's own included. Set in the
+// account panel. Shown at once; put back if the save fails.
 export function setPhaseStatus(id) {
   var me = state.myProfile;
   var before = { phase: me.currentPhase || null, at: me.currentPhaseAt || 0 };
@@ -49,53 +49,52 @@ export function setPhaseStatus(id) {
   });
 }
 
-// Status line above the filter bar: the patient's own status picker, and
-// for everyone whose filter has moved away from the current status, a way
-// back to it. Nothing at all for a member while no status is set.
+// Above the filter bar, only while the phase filter has moved away from the
+// current patient status: that status, and a way back to it. The status
+// itself is set in the account panel ("Current phase").
 export function renderPhaseStatus() {
-  var me = state.myProfile;
-  var isPatient = !!me && me.role === "patient";
   var status = phaseStatus();
-  if (!isPatient && !status) return null;
+  if (!status || state.activePhase === status.phase) return null;
 
-  var box = el("div", { class: "phase-status" });
-  var showBtn = status && state.activePhase !== status.phase
-    ? el("button", { class: "btn btn-ghost btn-sm", attrs: { type: "button" }, text: "Show", on: { click: function(){ setActivePhase(status.phase); } } })
-    : null;
-  var mine = status && status.member.id === state.uid;
-
-  if (isPatient) {
-    var select = el("select", { attrs: { "aria-label": "How I'm doing" } });
-    var myPhase = me.currentPhase || "";
-    if (!myPhase) select.appendChild(el("option", { text: "Not set", attrs: { value: "", disabled: "" } }));
-    PHASES.forEach(function(p){ select.appendChild(el("option", { text: p.label, attrs: { value: p.id } })); });
-    select.value = myPhase;
-    select.addEventListener("change", function(e){ setPhaseStatus(e.target.value); });
-    box.appendChild(el("div", { class: "phase-status-row" }, [
-      el("span", { class: "lbl-inline", text: "How I'm doing" }),
-      el("span", { class: "phase-status-select" }, [
-        el("span", { class: "phase-status-dot", style: "background:" + (myPhase ? PHASE_MAP[myPhase].color : "var(--ink-faint)") }),
-        select
-      ]),
-      myPhase ? el("span", { class: "phase-status-since", text: "since " + sinceLabel(me.currentPhaseAt) }) : null,
-      // One's own status, with the filter moved off it: the way back sits
-      // right here instead of in a second line.
-      mine ? showBtn : null
-    ]));
-  }
-
-  // Another patient's status (and, for a member, the only status line).
-  if (status && !mine) {
-    var who = status.member.name.split(" ")[0];
-    box.appendChild(el("div", { class: "phase-status-row phase-status-hint" }, [
+  var mine = status.member.id === state.uid;
+  var who = mine ? "Your phase" : status.member.name.split(" ")[0];
+  return el("div", { class: "phase-status" }, [
+    el("div", { class: "phase-status-row phase-status-hint" }, [
       el("span", { class: "phase-status-dot", style: "background:" + PHASE_MAP[status.phase].color }),
       el("span", { text: who + ": " + PHASE_MAP[status.phase].short + " · since " + sinceLabel(status.at) }),
-      showBtn
-    ]));
-  }
+      el("button", { class: "btn btn-ghost btn-sm", attrs: { type: "button" }, text: "Show", on: { click: function(){ setActivePhase(status.phase); } } })
+    ])
+  ]);
+}
 
-  if (statusError) box.appendChild(el("div", { class: "form-error", style: "margin:6px 0 0;", text: statusError }));
-  return box;
+// Account panel page: the patient picks their current phase from the list.
+export function renderPhasePicker() {
+  var me = state.myProfile;
+  var wrap = el("div");
+  wrap.appendChild(el("p", { class: "phase-picker-help", text:
+    "Shared with the family. Everyone's phase filter moves to it, so the recipes that suit you now come first." }));
+
+  wrap.appendChild(el("ul", { class: "settings-group", attrs: { role: "radiogroup", "aria-label": "Current phase" } },
+    PHASES.map(function(p){
+      var on = me.currentPhase === p.id;
+      return el("li", {}, [
+        el("button", {
+          class: "settings-row", attrs: { type: "button", role: "radio", "aria-checked": String(on) },
+          on: { click: function(){ if (!on) setPhaseStatus(p.id); } }
+        }, [
+          el("span", { class: "phase-picker-dot", style: "background:" + p.color, attrs: { "aria-hidden": "true" } }),
+          el("span", { class: "settings-label", text: p.label }),
+          on ? el("span", { class: "phase-picker-check", attrs: { "aria-hidden": "true" }, text: "✓" }) : null
+        ])
+      ]);
+    })
+  ));
+
+  if (me.currentPhase) {
+    wrap.appendChild(el("p", { class: "phase-picker-since", text: "Since " + sinceLabel(me.currentPhaseAt) }));
+  }
+  if (statusError) wrap.appendChild(el("div", { class: "form-error", text: statusError }));
+  return wrap;
 }
 
 export function renderPhaseDropdown() {

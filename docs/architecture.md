@@ -204,10 +204,12 @@ only. Which role sees what is a UI convention, not a security boundary.
 
 ## Phase status
 
-A patient sets "How I'm doing" under the phase filter. That status moves
-everyone's filter onto that phase, the patient's own included; anyone can
-then pick another phase, and that pick holds until the patient sets a new
-status. The patient browsing other phases does not change the status.
+A patient sets their status ("How I'm doing") in the account panel, under
+"Current phase". That status moves everyone's filter onto that phase, the
+patient's own included; anyone can then pick another phase, and that pick
+holds until the patient sets a new status. The patient browsing other phases
+does not change the status. While someone's filter is off the status, a
+hint above the filter bar names it and offers "Show" to go back.
 
 Nothing writes to anyone else's row (RLS would not let it). Each members row
 carries `last_phase` + `last_phase_at` (this person's own pick) and, for a
@@ -269,9 +271,17 @@ crude line-based guess so the flow works without a key.
 ## Shopping list
 
 One list for the whole family (`shopping_items`, live like the other
-tables). It stores only which recipes are planned and for how many people;
-the ingredients are worked out in the browser from the recipes each time,
-so the list never holds stale copies.
+tables). It stores only which recipes are planned, for how many people, and
+which of a recipe's ingredient lines to leave out (`left_out`); the
+ingredients are worked out in the browser from the recipes each time, so the
+list never holds stale copies.
+
+Leaving out: in the recipe, ingredients can be ticked off. The ticks live
+only while the recipe is open (`m.have`), but whatever is ticked when "Add
+to shopping list" is tapped goes with the entry as "have that already" and
+is skipped by `shoppingEntries()`. Changing the people count keeps it. A
+left-out line that no longer matches (the recipe was edited since) simply
+leaves nothing out.
 
 `lib/shopping.js` scales each recipe from the people it serves
 (`recipes.servings`, default 2) to the people it's cooked for, then adds up

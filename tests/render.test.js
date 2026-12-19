@@ -11,6 +11,8 @@ import { render } from "../src/ui/app.js";
 import { goBack } from "../src/ui/navigation.js";
 import { SEED_RECIPES } from "../src/backend/seed.js";
 import { openCheckin } from "../src/ui/modal.js";
+import { instructionSteps } from "../src/ui/detail.js";
+import { Backend } from "../src/backend/index.js";
 import { dayKey, shiftDay } from "../src/lib/checkins.js";
 
 var TODAY = dayKey(Date.now());
@@ -190,22 +192,33 @@ describe("render — phase status", function () {
     expect(root.querySelectorAll(".phase-status-hint button")).toHaveLength(0);
   });
 
-  it("gives only the patient the status picker", function () {
-    asSam("moderate", "moderate");
+  it("keeps the status picker off the main page, even for a patient", function () {
+    setState({ recipes: SEED_RECIPES });   // Alex, a patient, no status set
     render();
-    expect(root.querySelectorAll(".phase-status-select select")).toHaveLength(0);
-    setState({ recipes: SEED_RECIPES });   // Alex, a patient
+    expect(root.querySelectorAll(".phase-status")).toHaveLength(0);
+  });
+
+  it("offers the patient the way back to their own status once the filter moves off it", function () {
+    setState({ recipes: SEED_RECIPES, activePhase: "remission" });
+    state.myProfile.currentPhase = "moderate";
+    state.myProfile.currentPhaseAt = Date.now() - 1000;
+    state.members[ALEX] = state.myProfile;
     render();
-    expect(root.querySelectorAll(".phase-status-select select")).toHaveLength(1);
+    expect(root.querySelector(".phase-status-hint").textContent).toContain("Your phase: Moderate");
   });
 
   it("moves the patient's own filter with their status, and not the other way round", function () {
-    setState({ recipes: SEED_RECIPES, activePhase: "remission" });
+    setState({ recipes: SEED_RECIPES, activePhase: "remission", modal: { type: "account", view: "phase", name: "Alex Moreau", role: "patient", error: "" } });
     state.members[ALEX] = state.myProfile;
     render();
-    select(root.querySelector(".phase-status-select select"), "severe");
+    var options = root.querySelectorAll("[role=radio]");
+    expect(options).toHaveLength(5);
+    options[0].click();   // Acute — Severe
     expect(state.myProfile.currentPhase).toBe("severe");
     expect(state.activePhase).toBe("severe");
+    expect(root.querySelector("[aria-checked=true]").textContent).toContain("Severe");
+    state.modal = null;
+    render();
     select(root.querySelector(".phase-dropdown select"), "transition");
     expect(state.activePhase).toBe("transition");
     expect(state.myProfile.currentPhase).toBe("severe");
@@ -224,8 +237,11 @@ describe("render — filters and photos", function () {
     expect(bar).toEqual(["search-wrap", "phase-dropdown", "tag-filter"]);
   });
 
-  it("puts the patient's status line above the filter bar", function () {
-    setState({ recipes: SEED_RECIPES });   // Alex, a patient
+  it("puts the status hint above the filter bar", function () {
+    setState({ recipes: SEED_RECIPES, activePhase: "remission" });
+    state.myProfile.currentPhase = "moderate";
+    state.myProfile.currentPhaseAt = Date.now() - 1000;
+    state.members["mock-user-alex"] = state.myProfile;
     render();
     var order = Array.from(root.querySelector(".app").children).map(function (n) { return n.className.split(" ")[0]; });
     expect(order).toEqual(["top", "phase-status", "filter-bar", "recipes"]);
@@ -266,7 +282,75 @@ describe("render — filters and photos", function () {
   it("offers to add a photo in the detail view of a recipe without one", function () {
     setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" } });
     render();
-    expect(root.querySelector(".detail-photo .photo-pick").textContent).toBe("Add a photo");
+    expect(root.querySelector(".detail-footer .photo-pick").textContent).toBe("Add a photo");
+  });
+});
+
+describe("render — recipe detail layout", function () {
+  function detail() { return { type: "detail", recipeId: "r-congee", ratingStars: 0, ratingComment: "" }; }
+
+  it("splits the instructions into numbered steps", function () {
+    expect(instructionSteps("One.\n\nTwo.\n\n\nThree.")).toEqual(["One.", "Two.", "Three."]);
+    expect(instructionSteps("One.\nTwo.")).toEqual(["One.", "Two."]);
+    expect(instructionSteps("  ")).toEqual([]);
+    setState({ recipes: SEED_RECIPES, modal: detail() });
+    render();
+    expect(root.querySelectorAll(".step-list li")).toHaveLength(3);
+  });
+
+  it("switches between ingredients and steps, starting on ingredients", function () {
+    setState({ recipes: SEED_RECIPES, modal: detail() });
+    render();
+    var body = root.querySelector(".detail-body");
+    expect(body.dataset.tab).toBe("ingredients");
+    var tabs = root.querySelectorAll(".detail-tab");
+    expect(tabs).toHaveLength(2);
+    expect(tabs[1].textContent).toBe("Steps (3)");
+    tabs[1].click();
+    expect(state.modal.tab).toBe("steps");
+    expect(root.querySelector(".detail-body").dataset.tab).toBe("steps");
+    expect(root.querySelector(".detail-tab[aria-selected=true]").textContent).toBe("Steps (3)");
+  });
+
+  it("keeps ticked-off ingredients ticked across a switch", function () {
+    setState({ recipes: SEED_RECIPES, modal: detail() });
+    render();
+    var box = root.querySelector(".ingredient-list input");
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+    root.querySelectorAll(".detail-tab")[1].click();
+    root.querySelectorAll(".detail-tab")[0].click();
+    expect(root.querySelector(".ingredient-list input").checked).toBe(true);
+    expect(root.querySelectorAll(".ingredient-list li.done")).toHaveLength(1);
+  });
+
+  it("adds the recipe without the ingredients ticked off", function () {
+    setState({ recipes: SEED_RECIPES, modal: detail() });
+    render();
+    var box = root.querySelector(".ingredient-list input");
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+    var add = root.querySelector(".detail-shop .btn");
+    expect(add.textContent).toBe("+ Add to shopping list (without 1)");
+    var sent = null;
+    var real = Backend.setShoppingPeople;
+    Backend.setShoppingPeople = function (id, people, uid, leftOut) { sent = leftOut; return Promise.resolve(); };
+    try { add.click(); } finally { Backend.setShoppingPeople = real; }
+    expect(sent).toEqual(["200g white rice"]);
+  });
+
+  it("shows what was left out once the recipe is on the list", function () {
+    setState({ recipes: SEED_RECIPES, shopping: [{ recipeId: "r-congee", people: 2, leftOut: ["1 tsp salt"] }], modal: detail() });
+    render();
+    expect(root.querySelector(".detail-shop-without").textContent).toBe("Without 1 tsp salt");
+  });
+
+  it("shows no switch for a recipe without instructions", function () {
+    var r = { id: "x", title: "Toast", phases: ["remission"], tags: [], ingredients: ["bread"], createdAt: 1 };
+    setState({ recipes: [r], modal: { type: "detail", recipeId: "x", ratingStars: 0, ratingComment: "" } });
+    render();
+    expect(root.querySelectorAll(".detail-tabs")).toHaveLength(0);
+    expect(root.querySelectorAll(".pane-ingredients")).toHaveLength(1);
   });
 });
 
@@ -443,7 +527,7 @@ describe("render — account panel", function () {
     var admin = profile({ isAdmin: true });
     setState({ myProfile: admin, members: { "mock-user-alex": admin }, modal: account("menu") });
     render();
-    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Ingredients", "Your details", "Daily reminder", "Sign out"]);
+    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Ingredients", "Current phase", "Your details", "Daily reminder", "Sign out"]);
   });
 
   it("offers a plain member only their details and sign-out", function () {

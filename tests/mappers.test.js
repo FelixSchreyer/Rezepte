@@ -116,8 +116,12 @@ describe("mapRating", function () {
 
 describe("mapShoppingItem", function () {
   it("renames the snake_case columns", function () {
-    expect(mapShoppingItem({ recipe_id: "r1", people: 3, added_by: "u1", added_at: 5 }))
-      .toEqual({ recipeId: "r1", people: 3, addedBy: "u1", addedAt: 5 });
+    expect(mapShoppingItem({ recipe_id: "r1", people: 3, added_by: "u1", added_at: 5, left_out: ["salt"] }))
+      .toEqual({ recipeId: "r1", people: 3, addedBy: "u1", addedAt: 5, leftOut: ["salt"] });
+  });
+
+  it("leaves nothing out on a row from before migrate-011", function () {
+    expect(mapShoppingItem({ recipe_id: "r1", people: 3, added_by: "u1", added_at: 5 }).leftOut).toEqual([]);
   });
 });
 

@@ -10,7 +10,7 @@
 import { SHOPPING_SHORTCUT } from "../config.js";
 import { state } from "../state.js";
 import { el } from "../lib/dom.js";
-import { aggregateIngredients, shoppingEntries, DEFAULT_SERVINGS } from "../lib/shopping.js";
+import { aggregateIngredients, shoppingEntries, leftOutLines, DEFAULT_SERVINGS } from "../lib/shopping.js";
 import { Backend } from "../backend/index.js";
 import { closeModal, renderModalInPlace } from "./modal.js";
 
@@ -49,9 +49,10 @@ export function peopleStepper(people, onChange) {
   ]);
 }
 
-export function setPeople(recipeId, people) {
+// `leftOut` (ingredient lines not to count) only when adding a recipe.
+export function setPeople(recipeId, people, leftOut) {
   people = Math.max(1, Math.min(MAX_PEOPLE, people));
-  return Backend.setShoppingPeople(recipeId, people, state.uid);
+  return Backend.setShoppingPeople(recipeId, people, state.uid, leftOut);
 }
 
 export function renderShopping(m) {
@@ -80,7 +81,10 @@ export function renderShopping(m) {
     ul.appendChild(el("li", { class: "shop-recipe" }, [
       el("div", { class: "shop-recipe-title" }, [
         el("span", { class: "name", text: r.title }),
-        el("span", { class: "meta", text: "Recipe serves " + (r.servings || DEFAULT_SERVINGS) })
+        el("span", { class: "meta", text: "Recipe serves " + (r.servings || DEFAULT_SERVINGS) }),
+        leftOutLines(item, r).length
+          ? el("span", { class: "meta shop-left-out", text: "Without " + leftOutLines(item, r).join(", ") })
+          : null
       ]),
       peopleStepper(item.people || DEFAULT_SERVINGS, function(n){
         setPeople(r.id, n).catch(function(){ m.error = "Couldn't update the list — check your connection."; renderModalInPlace(); });

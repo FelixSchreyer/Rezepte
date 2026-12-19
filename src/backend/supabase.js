@@ -37,8 +37,9 @@ import { blobToBase64 } from "../lib/photos.js";
  *   uploadPhoto(uid, blob)       -> Promise<path>   (a JPEG, already resized)
  *   photoUrls(paths)             -> Promise<{ path: url }>  (valid ~24h)
  *   setRecipePhoto(recipeId, path) -> Promise<void>  (the replaced photo is removed)
- *   onShopping(cb)               -> unsubscribe();  cb(Array<{recipeId, people, ...}>)
- *   setShoppingPeople(recipeId, people, uid) -> Promise<void>  (adds or updates)
+ *   onShopping(cb)               -> unsubscribe();  cb(Array<{recipeId, people, leftOut, ...}>)
+ *   setShoppingPeople(recipeId, people, uid, leftOut?) -> Promise<void>  (adds or updates;
+ *                                   leftOut = ingredient lines not to count, kept if omitted)
  *   removeFromShopping(recipeId) -> Promise<void>
  *   clearShopping()              -> Promise<void>
  *   tidyShoppingList(lines)      -> Promise<string[]>   (LLM; same error codes as below)
@@ -349,11 +350,12 @@ export const Backend = (function () {
       return liveTable("shopping_items", mapShoppingItem, cb);
     },
 
-    setShoppingPeople: async function (recipeId, people, uid) {
-      check(await sb.from("shopping_items").upsert(
-        { recipe_id: recipeId, people: people, added_by: uid, added_at: Date.now() },
-        { onConflict: "recipe_id" }
-      ));
+    // `leftOut` only on adding, and only sent when something was ticked —
+    // so changing the people count keeps what was left out.
+    setShoppingPeople: async function (recipeId, people, uid, leftOut) {
+      var row = { recipe_id: recipeId, people: people, added_by: uid, added_at: Date.now() };
+      if (leftOut && leftOut.length) row.left_out = leftOut;
+      check(await sb.from("shopping_items").upsert(row, { onConflict: "recipe_id" }));
     },
 
     removeFromShopping: async function (recipeId) {

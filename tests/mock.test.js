@@ -376,6 +376,16 @@ describe("MockBackend — shopping list", function () {
     expect(got[0].people).toBe(4);
   });
 
+  it("stores what was left out on adding, and keeps it when the people change", async function () {
+    var got = await rows(async function () {
+      await MockBackend.setShoppingPeople("r-oats", 2, ALEX, ["salt"]);
+      await MockBackend.setShoppingPeople("r-oats", 3, ALEX);
+    });
+    var oats = got.filter(function (r) { return r.recipeId === "r-oats"; })[0];
+    expect(oats.people).toBe(3);
+    expect(oats.leftOut).toEqual(["salt"]);
+  });
+
   it("removes one recipe", async function () {
     var got = await rows(async function () {
       await MockBackend.setShoppingPeople("r-oats", 2, ALEX);

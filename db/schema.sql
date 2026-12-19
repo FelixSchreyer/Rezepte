@@ -159,7 +159,10 @@ create table if not exists public.shopping_items (
   recipe_id uuid primary key references public.recipes(id) on delete cascade,
   people int not null default 2 check (people between 1 and 50),
   added_by uuid references auth.users(id) on delete set null,
-  added_at bigint not null
+  added_at bigint not null,
+  -- Ingredient lines of the recipe ticked off as "have that already" when it
+  -- was added; not counted on the list.
+  left_out text[] not null default '{}'
 );
 
 alter table public.shopping_items enable row level security;

@@ -127,40 +127,22 @@
 
 /* Same iOS tap-to-zoom guard as in forms.css, for the fields styled here. */
 @media (max-width: 520px) {
-  .search-wrap input, .phase-dropdown select, .phase-status-select select { font-size: 16px; }
+  .search-wrap input, .phase-dropdown select { font-size: 16px; }
 }
 
-/* ---- Status line --------------------------------------------------------
-   Above the filter bar: the patient's "How I'm doing" picker (with the way
-   back when the filter has moved off it), or for everyone else the current
-   patient's status with that same way back (see renderPhaseStatus). */
+/* ---- Status hint --------------------------------------------------------
+   Above the filter bar, only while the phase filter differs from the
+   current patient status: that status and a way back (renderPhaseStatus). */
 .phase-status { margin-top: 14px; }
 .phase-status-row {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
   font-size: 13px; color: var(--ink-soft);
   min-height: 32px;
 }
-.phase-status-row + .phase-status-row { margin-top: 4px; }
-.phase-status-row .lbl-inline { font-weight: 600; flex: none; }
-/* A compact pill: the phase's colour dot and a borderless select. */
-.phase-status-select {
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 32px;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface);
-  padding: 0 4px 0 11px;
-}
-.phase-status-select select {
-  height: 100%;
-  border: none; background-color: transparent; color: var(--ink);
-  font-family: inherit; font-size: 13.5px; font-weight: 600;
-  padding: 0 24px 0 0; cursor: pointer;
-  appearance: none; -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M5 8l5 5 5-5' fill='none' stroke='%235B6455' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 4px center;
-  background-size: 14px;
-}
-.phase-status-select select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 999px; }
-.phase-status-since { color: var(--ink-faint); }
 .phase-status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* ---- "Current phase" page in the account panel (renderPhasePicker) ----- */
+.phase-picker-help { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); line-height: 1.45; }
+.phase-picker-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin: 0 3px; }
+.phase-picker-check { color: var(--accent); font-weight: 700; font-size: 16px; }
+.phase-picker-since { margin: -6px 0 0; font-size: 13px; color: var(--ink-faint); }

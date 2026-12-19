@@ -1,28 +1,182 @@
-/* Recipe detail panel: ingredients, instructions and ratings. */
+/* Recipe detail panel — see the layout sketch above renderDetail() in
+   ui/detail.js: head, quick actions, ingredients + steps, ratings, footer. */
 
-/* detail panel */
-.detail-phase-dots { display: flex; gap: 6px; margin-bottom: 6px; }
+/* Wider than the other panels, so ingredients and steps can sit side by
+   side on a big screen. */
+.panel.wide { width: min(920px, 100%); }
+
+/* A sticky element sticks at the scroll container's padding edge, so with
+   the panel's usual top padding the "Ingredients | Steps" switch stopped
+   20px below the top and content showed through above it. Here the space
+   at the top moves inside the content instead, and the notch / status-bar
+   inset becomes a border — outside the scrolling area, so nothing scrolls
+   under the status bar and the switch sticks right below it. */
+.panel.wide {
+  padding-top: 0;
+  border-top: env(safe-area-inset-top, 0px) solid var(--bg);
+}
+.panel.wide > .detail { padding-top: 20px; }
+
+/* ---- Head --------------------------------------------------------------- */
+.detail-titleblock { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.detail .panel-head { margin-bottom: 14px; }
+.detail .panel-head h2 { font-size: 26px; line-height: 1.2; }
+.detail-phase-dots { display: flex; gap: 6px; }
 .detail-phase-dots span {
   font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: #fff;
 }
+
+.detail-photo { margin-bottom: 14px; }
+.detail-photo img {
+  display: block; width: 100%;
+  max-height: 340px; object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--surface-sunk);
+}
+.detail-photo .photo-loading { font-size: 13px; color: var(--ink-faint); }
+
+/* 30 min · Serves 2 · ★ 4.0 (1) */
+.detail-facts {
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  font-size: 14px; color: var(--ink-soft);
+}
+.detail-fact { display: inline-flex; align-items: center; gap: 6px; }
+.detail-fact-icon { display: flex; color: var(--ink-faint); }
+
+.detail-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.detail-tag {
+  font-size: 12.5px; font-weight: 600;
+  padding: 3px 10px; border-radius: 999px;
+  background: var(--surface-sunk); color: var(--ink-soft);
+  border: 1px solid var(--line);
+}
+
+/* ---- Quick actions: shopping list and Cooked, one row ------------------- */
+.detail-quick {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px;
+  margin-top: 18px; padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.detail-quick .detail-shop,
+.detail-quick .detail-cook { margin-top: 0; }
+
+/* ---- Ingredients + steps ------------------------------------------------ */
+.detail-body { margin-top: 20px; }
+
+.detail-h {
+  font-family: var(--serif); font-weight: 600; font-size: 19px;
+  color: var(--ink); margin: 0 0 12px;
+}
+.detail-h-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
+.detail-h-row .detail-h { margin: 0; }
+.detail-h-aside { font-size: 13.5px; color: var(--ink-soft); }
+.detail-empty { margin: 0; color: var(--ink-faint); font-size: 14px; }
+
+/* "Ingredients (6) | Steps (2)": phones only, sticks to the top of the
+   panel while scrolling, so switching never needs a scroll. */
+.detail-tabs {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; gap: 4px;
+  margin: 0 -22px 16px; padding: 8px 22px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.detail-tab {
+  flex: 1 1 0;
+  border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--ink-soft);
+  font: inherit; font-size: 14.5px; font-weight: 600;
+  padding: 8px 12px; cursor: pointer;
+}
+.detail-tab[aria-selected="true"] {
+  background: var(--surface); color: var(--ink);
+  border-color: var(--line);
+}
+.detail-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Phones: one pane at a time, chosen by the switch. Its own heading would
+   only repeat the switch's label. */
+.detail-body:not(.no-steps)[data-tab="ingredients"] .pane-steps,
+.detail-body:not(.no-steps)[data-tab="steps"] .pane-ingredients { display: none; }
+.detail-body:not(.no-steps) .detail-pane > .detail-h { display: none; }
+
+/* Wide screens: both side by side, no switch. */
+@media (min-width: 900px) {
+  .detail-tabs { display: none; }
+  .detail-body:not(.no-steps) {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 28px;
+    align-items: start;
+  }
+  .detail-body .detail-pane { display: block !important; }
+  .detail-body .detail-pane > .detail-h { display: block; }
+  /* The ingredients stay in view while reading long steps. */
+  .pane-ingredients { position: sticky; top: 0; }
+}
+
+/* Ingredients: a card of tickable lines. */
+.ingredient-list {
+  list-style: none; margin: 0; padding: 4px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.ingredient-list li + li { border-top: 1px solid var(--line); }
+.ingredient {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 14px;
+  font-size: 15px; line-height: 1.4;
+  cursor: pointer;
+}
+.ingredient input {
+  accent-color: var(--accent);
+  width: 18px; height: 18px; margin: 1px 0 0; flex: none;
+}
+.ingredient-list li.done .ingredient span { color: var(--ink-faint); text-decoration: line-through; }
+
+/* Steps: numbered, with the number in a circle. */
+.step-list { list-style: none; margin: 0; padding: 0; counter-reset: step; display: flex; flex-direction: column; gap: 16px; }
+.step-list li {
+  counter-increment: step;
+  display: grid; grid-template-columns: 30px 1fr; gap: 12px;
+  font-size: 15.5px; line-height: 1.6;
+  white-space: pre-wrap;
+}
+.step-list li::before {
+  content: counter(step);
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 13.5px; font-weight: 700; line-height: 1;
+  margin-top: 1px;
+}
+.instructions { margin: 0; white-space: pre-wrap; font-size: 15.5px; line-height: 1.6; }
+
+/* Plain section with a small heading — also used by the shopping list and
+   members panels. */
 .detail-section { margin-top: 22px; }
 .detail-section h4 {
   font-family: var(--serif); font-size: 15px; font-weight: 600; margin: 0 0 8px;
   color: var(--ink-soft);
 }
-.ingredient-list { margin: 0; padding-left: 20px; }
-.ingredient-list li { margin-bottom: 4px; }
-.instructions { white-space: pre-wrap; line-height: 1.55; }
-.meta-line { font-size: 13px; color: var(--ink-faint); }
 
-.rating-item {
+/* ---- Ratings ------------------------------------------------------------ */
+.detail-ratings {
+  margin-top: 28px; padding-top: 22px;
   border-top: 1px solid var(--line);
-  padding: 12px 0;
 }
-.rating-item .rhead { display: flex; justify-content: space-between; font-size: 13.5px; }
+.rating-list { display: flex; flex-direction: column; gap: 10px; }
+.rating-item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.rating-item .rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
 .rating-item .rhead .who { font-weight: 600; }
-.rating-item .comment { margin-top: 4px; font-size: 14px; color: var(--ink-soft); }
+.rating-item .comment { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
 
+.rating-form { margin-top: 18px; }
+.rating-form h4 { font-size: 14px; font-weight: 600; color: var(--ink-soft); margin: 0 0 8px; }
 .star-picker { display: flex; gap: 4px; }
 .star-picker button {
   border: none; background: transparent; font-size: 26px; cursor: pointer; color: var(--line); padding: 0;
@@ -30,23 +184,18 @@
 }
 .star-picker button[data-on="true"] { color: var(--phase-remission); }
 
-
-/* Recipe photo at the top of the detail panel, with its add/change button. */
-.detail-photo { margin-bottom: 16px; }
-.detail-photo img {
-  display: block; width: 100%;
-  max-height: 340px; object-fit: cover;
-  border-radius: var(--radius);
-  background: var(--surface-sunk);
-  margin-bottom: 10px;
-}
-.detail-photo .photo-loading,
-.detail-photo .photo-status { font-size: 13px; color: var(--ink-faint); margin-bottom: 8px; }
-
-/* "Delete recipe": last, set apart, and red so it isn't tapped by accident. */
-.detail-actions {
+/* ---- Footer: who added it, and the rarely used actions ------------------ */
+.detail-footer {
   margin-top: 28px; padding-top: 16px;
   border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
 }
-.detail-delete { margin-top: 8px; }
+.detail-footer .meta-line { margin: 0; }
+.detail-footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.detail-footer .form-error { flex-basis: 100%; margin: 0; }
+.detail-footer .photo-status { font-size: 13px; color: var(--ink-faint); }
+.meta-line { font-size: 13px; color: var(--ink-faint); }
+/* "Delete recipe": red so it isn't tapped by accident; its second-tap
+   question takes the whole line. */
 .detail-delete-btn { color: var(--danger); }
+.detail-delete-btn.confirming { flex-basis: 100%; white-space: normal; text-align: center; border-color: var(--danger); }

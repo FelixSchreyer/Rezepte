@@ -9,13 +9,47 @@ import { Backend } from "../backend/index.js";
 import { closeModal, openEditRecipe, renderModalInPlace } from "./modal.js";
 import { photoPicker } from "./photo-picker.js";
 import { peopleStepper, setPeople, shoppingItemFor } from "./shopping.js";
-import { DEFAULT_SERVINGS } from "../lib/shopping.js";
+import { DEFAULT_SERVINGS, leftOutLines } from "../lib/shopping.js";
 import { fromLocalInput, lastCooked, quickCookTimes, toLocalInput } from "../lib/checkins.js";
 import { matchInBackground } from "../lib/ingredient-sync.js";
 
+// Layout, top to bottom:
+//
+//   head      phase, title, close · photo · facts (time, serves, rating)
+//             · tag chips
+//   quick     the two things done while cooking: shopping list, Cooked
+//   body      ingredients and steps — side by side on a wide screen; on a
+//             phone a sticky "Ingredients | Steps" switch shows one at a time
+//             (m.tab), so nobody scrolls between them mid-recipe.
+//             Ingredients can be ticked off (m.have), kept while the panel
+//             is open.
+//   ratings   summary, one card per rating, your own rating form
+//   footer    who added it, and the rarely used: photo, edit, delete
+var ICON = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+};
+
+function fact(iconName, text) {
+  var i = el("span", { class: "detail-fact-icon", attrs: { "aria-hidden": "true" } });
+  i.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[iconName] + '</svg>';
+  return el("span", { class: "detail-fact" }, [ i, document.createTextNode(text) ]);
+}
+
+// Steps are the paragraphs of the instructions (split on blank lines); a
+// text without blank lines but with several lines is split on those.
+export function instructionSteps(text) {
+  var t = (text || "").trim();
+  if (!t) return [];
+  var parts = t.split(/\n\s*\n/);
+  if (parts.length === 1) parts = t.split(/\n/);
+  return parts.map(function(s){ return s.trim(); }).filter(Boolean);
+}
+
 export function renderDetail(m) {
   var r = state.recipes.find(function(x){ return x.id === m.recipeId; });
-  var wrap = el("div");
+  var wrap = el("div", { class: "detail" });
   if (!r) {
     wrap.appendChild(el("div", { class: "panel-head" }, [
       el("h2", { text: "Recipe removed" }),
@@ -23,79 +57,136 @@ export function renderDetail(m) {
     ]));
     return wrap;
   }
+  var servings = r.servings || DEFAULT_SERVINGS;
+  var summary = ratingSummary(r.id);
+  var rs = ratingsFor(r.id).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
 
-  wrap.appendChild(el("div", { class: "panel-head" }, [
-    el("h2", { text: r.title }),
-    el("button", { class: "close-x", attrs: { "aria-label": "Close" }, text: "✕", on: { click: closeModal } })
-  ]));
-
-  wrap.appendChild(renderDetailPhoto(m, r));
-
+  // --- head
   // Only the earliest phase: every later one is implied.
   var earliest = PHASE_MAP[recipePhases(r)[0]];
   var dots = el("div", { class: "detail-phase-dots" });
   if (earliest) dots.appendChild(el("span", { style: "background:" + earliest.color, text: earliest.label, attrs: { title: "Suitable from this phase on" } }));
-  wrap.appendChild(dots);
+  wrap.appendChild(el("div", { class: "panel-head" }, [
+    el("div", { class: "detail-titleblock" }, [ dots, el("h2", { text: r.title }) ]),
+    el("button", { class: "close-x", attrs: { "aria-label": "Close" }, text: "✕", on: { click: closeModal } })
+  ]));
 
-  if ((r.tags||[]).length) wrap.appendChild(el("div", { class: "tags", text: (r.tags||[]).join(" · ") }));
-  var servings = r.servings || DEFAULT_SERVINGS;
-  wrap.appendChild(el("div", { class: "meta-line", style: "margin-top:8px;", text: "Added by " + (r.addedByName || "someone") + " · Serves " + servings + (r.prepMinutes ? " · " + r.prepMinutes + " min" : "") }));
-  wrap.appendChild(renderShoppingControl(m, r, servings));
-  wrap.appendChild(renderCookControl(m, r));
+  var hero = renderDetailHero(m, r);
+  if (hero) wrap.appendChild(hero);
 
-  var ingSection = el("div", { class: "detail-section" }, [ el("h4", { text: "Ingredients" }) ]);
-  var ul = el("ul", { class: "ingredient-list" });
-  (r.ingredients||[]).forEach(function(i){ ul.appendChild(el("li", { text: i })); });
-  ingSection.appendChild(ul);
-  wrap.appendChild(ingSection);
-
-  if (r.instructions) {
-    wrap.appendChild(el("div", { class: "detail-section" }, [
-      el("h4", { text: "Instructions" }),
-      el("div", { class: "instructions", text: r.instructions })
-    ]));
+  wrap.appendChild(el("div", { class: "detail-facts" }, [
+    r.prepMinutes ? fact("clock", r.prepMinutes + " min") : null,
+    fact("people", "Serves " + servings),
+    summary ? fact("star", summary.avg.toFixed(1) + " (" + summary.count + ")") : null
+  ]));
+  if ((r.tags||[]).length) {
+    wrap.appendChild(el("div", { class: "detail-tags" },
+      r.tags.map(function(t){ return el("span", { class: "detail-tag", text: t }); })));
   }
 
-  var summary = ratingSummary(r.id);
-  var ratingSection = el("div", { class: "detail-section" }, [ el("h4", { text: "Ratings" }) ]);
-  if (summary) {
-    ratingSection.appendChild(el("div", { style: "margin-bottom:8px;" }, [
-      el("span", { class: "stars", text: starString(summary.avg) }),
-      document.createTextNode(" " + summary.avg.toFixed(1) + " · " + summary.count + " rating" + (summary.count > 1 ? "s" : ""))
-    ]));
+  // --- quick actions
+  wrap.appendChild(el("div", { class: "detail-quick" }, [
+    renderShoppingControl(m, r, servings),
+    renderCookControl(m, r)
+  ]));
+
+  // --- ingredients + steps
+  wrap.appendChild(renderRecipeBody(m, r));
+
+  // --- ratings
+  var ratingSection = el("section", { class: "detail-ratings" }, [
+    el("div", { class: "detail-h-row" }, [
+      el("h3", { class: "detail-h", text: "Ratings" }),
+      summary ? el("span", { class: "detail-h-aside" }, [
+        el("span", { class: "stars", text: starString(summary.avg) }),
+        document.createTextNode(" " + summary.avg.toFixed(1) + " · " + summary.count + " rating" + (summary.count > 1 ? "s" : ""))
+      ]) : null
+    ])
+  ]);
+  if (!rs.length) ratingSection.appendChild(el("p", { class: "detail-empty", text: "No ratings yet." }));
+  if (rs.length) {
+    ratingSection.appendChild(el("div", { class: "rating-list" }, rs.map(function(rt){
+      return el("div", { class: "rating-item" }, [
+        el("div", { class: "rhead" }, [
+          el("span", { class: "who", text: rt.name }),
+          el("span", { class: "stars", text: starString(rt.stars) })
+        ]),
+        rt.comment ? el("div", { class: "comment", text: rt.comment }) : null
+      ]);
+    })));
   }
-  var rs = ratingsFor(r.id).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
-  if (!rs.length) {
-    ratingSection.appendChild(el("div", { style: "color:var(--ink-faint); font-size:14px;", text: "No ratings yet." }));
-  }
-  rs.forEach(function(rt){
-    var item = el("div", { class: "rating-item" });
-    var head = el("div", { class: "rhead" }, [
-      el("span", { class: "who" }, [
-        document.createTextNode(rt.name + " "),
-        el("span", { class: "stars", text: starString(rt.stars) })
-      ])
-    ]);
-    item.appendChild(head);
-    if (rt.comment) item.appendChild(el("div", { class: "comment", text: rt.comment }));
-    ratingSection.appendChild(item);
-  });
+  ratingSection.appendChild(renderRatingForm(m, r));
   wrap.appendChild(ratingSection);
 
-  wrap.appendChild(renderRatingForm(m, r));
-
-  wrap.appendChild(renderRecipeActions(m, r, rs.length));
-
+  // --- footer
+  wrap.appendChild(renderRecipeFooter(m, r, rs.length));
   return wrap;
 }
 
-// Below the ratings, set apart by a rule: editing for every member, and
-// deleting for those allowed to.
-function renderRecipeActions(m, r, ratingCount) {
-  var box = el("div", { class: "detail-actions" }, [
-    el("button", { class: "btn btn-block", attrs: { type: "button" }, text: "Edit recipe", on: { click: function(){ openEditRecipe(r.id); } } })
+function renderRecipeBody(m, r) {
+  var steps = instructionSteps(r.instructions);
+  var ings = r.ingredients || [];
+  m.have = m.have || {};
+  var tab = m.tab === "steps" && steps.length ? "steps" : "ingredients";
+
+  var list = el("ul", { class: "ingredient-list" });
+  ings.forEach(function(line, i){
+    var box = el("input", { attrs: { type: "checkbox" } });
+    box.checked = !!m.have[i];
+    box.addEventListener("change", function(){ m.have[i] = box.checked; renderModalInPlace(); });
+    var item = el("li", {}, [ el("label", { class: "ingredient" }, [ box, el("span", { text: line }) ]) ]);
+    if (box.checked) item.classList.add("done");
+    list.appendChild(item);
+  });
+  var ingPane = el("section", { class: "detail-pane pane-ingredients" }, [
+    el("h3", { class: "detail-h", text: "Ingredients" }),
+    ings.length ? list : el("p", { class: "detail-empty", text: "No ingredients listed." })
   ]);
-  if (canDelete(r)) box.appendChild(renderDeleteControl(m, r, ratingCount));
+
+  var body = el("div", { class: "detail-body" + (steps.length ? "" : " no-steps") });
+  body.dataset.tab = tab;
+
+  function tabBtn(id, label) {
+    return el("button", {
+      class: "detail-tab", attrs: { type: "button", role: "tab", "aria-selected": String(tab === id) },
+      text: label,
+      on: { click: function(){ if (tab !== id) { m.tab = id; renderModalInPlace(); } } }
+    });
+  }
+  if (steps.length) {
+    body.appendChild(el("div", { class: "detail-tabs", attrs: { role: "tablist" } }, [
+      tabBtn("ingredients", "Ingredients (" + ings.length + ")"),
+      tabBtn("steps", "Steps (" + steps.length + ")")
+    ]));
+  }
+  body.appendChild(ingPane);
+
+  if (steps.length) {
+    var stepsEl = steps.length > 1
+      ? el("ol", { class: "step-list" }, steps.map(function(s){ return el("li", { text: s }); }))
+      : el("p", { class: "instructions", text: steps[0] });
+    body.appendChild(el("section", { class: "detail-pane pane-steps" }, [
+      el("h3", { class: "detail-h", text: "Steps" }),
+      stepsEl
+    ]));
+  }
+  return body;
+}
+
+// Last, set apart by a rule: who added it, and the rarely used actions —
+// photo for every member, editing for every member, deleting for those
+// allowed to.
+function renderRecipeFooter(m, r, ratingCount) {
+  var box = el("div", { class: "detail-footer" });
+  box.appendChild(el("p", { class: "meta-line", text: "Added by " + (r.addedByName || "someone") }));
+  var buttons = el("div", { class: "detail-footer-actions" }, [
+    renderPhotoPick(m, r),
+    el("button", { class: "btn btn-sm", attrs: { type: "button" }, text: "Edit recipe", on: { click: function(){ openEditRecipe(r.id); } } })
+  ]);
+  if (canDelete(r)) buttons.appendChild(renderDeleteControl(m, r, ratingCount));
+  box.appendChild(buttons);
+  if (m.photoError) box.appendChild(el("div", { class: "form-error", text: m.photoError }));
+  if (m.deleteError) box.appendChild(el("div", { class: "form-error", text: m.deleteError }));
   return box;
 }
 
@@ -108,17 +199,14 @@ export function canDelete(r) {
 // Deleting is for everyone and takes the ratings with it, so it takes two
 // taps, and the second one says what will be lost.
 function renderDeleteControl(m, r, ratingCount) {
-  var box = el("div", { class: "detail-delete" });
   var confirmText = "Tap again to delete for everyone" +
     (ratingCount ? " — its " + ratingCount + " rating" + (ratingCount > 1 ? "s" : "") + " will be lost too" : "");
-  box.appendChild(el("button", {
-    class: "btn btn-ghost btn-block detail-delete-btn",
+  return el("button", {
+    class: "btn btn-ghost btn-sm detail-delete-btn" + (m.confirmDelete ? " confirming" : ""),
     attrs: m.deleting ? { type: "button", disabled: "" } : { type: "button" },
     text: m.deleting ? "Deleting…" : (m.confirmDelete ? confirmText : "Delete recipe"),
     on: { click: function(){ if (!m.deleting) deleteRecipe(m, r); } }
-  }));
-  if (m.deleteError) box.appendChild(el("div", { class: "form-error", style: "margin:8px 0 0;", text: m.deleteError }));
-  return box;
+  });
 }
 
 function deleteRecipe(m, r) {
@@ -137,21 +225,36 @@ function deleteRecipe(m, r) {
 
 // "Add to shopping list", or — once it's on — for how many people, and a
 // way to take it off again. The list is the family's, shared live.
+// Ingredients ticked off in the recipe at the moment of adding count as
+// "have that already" and stay off the list (stored with the entry; the
+// ticks themselves are forgotten when the recipe closes).
+function tickedLines(m, r) {
+  var have = m.have || {};
+  return (r.ingredients || []).filter(function(_, i){ return have[i]; });
+}
+
 function renderShoppingControl(m, r, servings) {
   var item = shoppingItemFor(r.id);
   function fail() { m.shopError = "Couldn't update the shopping list — check your connection."; renderModalInPlace(); }
   var box = el("div", { class: "detail-shop" });
   if (!item) {
-    box.appendChild(el("button", { class: "btn btn-sm", attrs: { type: "button" }, text: "+ Add to shopping list", on: { click: function(){
-      m.shopError = "";
-      setPeople(r.id, servings).catch(fail);
-    } } }));
+    var ticked = tickedLines(m, r);
+    box.appendChild(el("button", {
+      class: "btn", attrs: { type: "button" },
+      text: "+ Add to shopping list" + (ticked.length ? " (without " + ticked.length + ")" : ""),
+      on: { click: function(){
+        m.shopError = "";
+        setPeople(r.id, servings, tickedLines(m, r)).catch(fail);
+      } }
+    }));
   } else {
     box.appendChild(el("span", { class: "detail-shop-label", text: "On the shopping list for" }));
     box.appendChild(peopleStepper(item.people || servings, function(n){ setPeople(r.id, n).catch(fail); }));
     box.appendChild(el("button", { class: "btn btn-ghost btn-sm", attrs: { type: "button" }, text: "Remove", on: { click: function(){
       Backend.removeFromShopping(r.id).catch(fail);
     } } }));
+    var without = leftOutLines(item, r);
+    if (without.length) box.appendChild(el("div", { class: "detail-shop-without", text: "Without " + without.join(", ") }));
   }
   if (m.shopError) box.appendChild(el("div", { class: "form-error", style: "margin:6px 0 0; flex-basis:100%;", text: m.shopError }));
   return box;
@@ -170,7 +273,7 @@ var COOK_NOTE_MS = 8000;
 
 function renderCookControl(m, r) {
   var box = el("div", { class: "detail-cook" });
-  var btn = el("button", { class: "btn btn-sm cook-btn", attrs: { type: "button" }, text: "✓ Cooked" });
+  var btn = el("button", { class: "btn cook-btn", attrs: { type: "button", title: "Tap when it's cooked · hold to pick a time" }, text: "✓ Cooked" });
   if (m.cookBusy) btn.setAttribute("disabled", "");
   attachLongPress(btn, function(){ logCooked(m, r, Date.now()); }, function(){ openCookPicker(m, null, Date.now()); });
   box.appendChild(btn);
@@ -187,7 +290,7 @@ function renderCookControl(m, r) {
     var last = lastCooked(r.id);
     box.appendChild(el("span", { class: "detail-cook-last", text: last
       ? "Last cooked " + sinceLabel(last.cookedAt)
-      : "Tap when it's cooked · hold to pick a time" }));
+      : "Hold to pick a time" }));
   }
   if (m.cookPicker) box.appendChild(renderCookPicker(m, r));
   if (m.cookError) box.appendChild(el("div", { class: "form-error", style: "margin:6px 0 0; flex-basis:100%;", text: m.cookError }));
@@ -325,18 +428,20 @@ function attachLongPress(node, onTap, onHold) {
   });
 }
 
-// Any approved member can add a photo to a recipe, or replace it. The rest
-// of the recipe is changed through "Edit" (see db/schema.sql).
-function renderDetailPhoto(m, r) {
-  var box = el("div", { class: "detail-photo" });
+// The photo under the title, when there is one (or one is on its way).
+function renderDetailHero(m, r) {
   var url = r.photoPath && state.photoUrls[r.photoPath];
-  if (url) box.appendChild(el("img", { attrs: { src: url, alt: "" } }));
-  else if (r.photoPath) box.appendChild(el("div", { class: "photo-loading", text: "Loading photo…" }));
+  if (url) return el("div", { class: "detail-photo" }, [ el("img", { attrs: { src: url, alt: "" } }) ]);
+  if (r.photoPath) return el("div", { class: "detail-photo" }, [ el("div", { class: "photo-loading", text: "Loading photo…" }) ]);
+  return null;
+}
 
-  if (m.photoBusy) {
-    box.appendChild(el("div", { class: "photo-status", text: "Uploading…" }));
-  } else {
-    box.appendChild(photoPicker(r.photoPath ? "Change photo" : "Add a photo", function(blob){
+// Any approved member can add a photo to a recipe, or replace it. The rest
+// of the recipe is changed through "Edit" (see db/schema.sql). Lives in the
+// footer; errors show there too (renderRecipeFooter).
+function renderPhotoPick(m, r) {
+  if (m.photoBusy) return el("span", { class: "photo-status", text: "Uploading…" });
+  return photoPicker(r.photoPath ? "Change photo" : "Add a photo", function(blob){
       m.photoBusy = true;
       m.photoError = "";
       renderModalInPlace();
@@ -350,17 +455,14 @@ function renderDetailPhoto(m, r) {
         m.photoError = "Couldn't upload the photo — check your connection and try again.";
         renderModalInPlace();
       });
-    }, function(msg){ m.photoError = msg; renderModalInPlace(); }));
-  }
-  if (m.photoError) box.appendChild(el("div", { class: "form-error", style: "margin:8px 0 0;", text: m.photoError }));
-  return box;
+  }, function(msg){ m.photoError = msg; renderModalInPlace(); });
 }
 
 export function renderRatingForm(m, r) {
   var existing = state.ratings.find(function(rt){ return rt.recipeId === r.id && rt.uid === state.uid; });
   if (m.ratingStars === 0 && existing) { m.ratingStars = existing.stars; m.ratingComment = existing.comment || ""; }
 
-  var section = el("div", { class: "detail-section" }, [ el("h4", { text: existing ? "Update your rating" : "Rate this recipe" }) ]);
+  var section = el("div", { class: "rating-form" }, [ el("h4", { text: existing ? "Update your rating" : "Rate this recipe" }) ]);
 
   var picker = el("div", { class: "star-picker", attrs: { role: "radiogroup", "aria-label": "Star rating" } });
   for (var i = 1; i <= 5; i++) {

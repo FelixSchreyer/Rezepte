@@ -46,6 +46,7 @@
   background: var(--danger); color: #FFFFFF;
   font-size: 12px; font-weight: 700; text-align: center;
 }
+.settings-value { color: var(--ink-faint); font-size: 14px; }
 .settings-chevron { color: var(--ink-faint); font-size: 20px; line-height: 1; }
 .settings-row.danger, .settings-row.danger .settings-icon { color: var(--danger); }
 

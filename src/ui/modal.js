@@ -75,7 +75,9 @@ export function renderModal() {
   var centered = (m.type === "onboarding");
   var overlay = el("div", { class: "overlay show", attrs: { role: "dialog", "aria-modal": "true" }, on: { click: function(e){ if (e.target === overlay && m.type !== "onboarding") closeModal(); } } });
   overlay.dataset.key = modalKey(m);
-  var panel = el("div", { class: "panel" + (centered ? " center" : "") });
+  // A recipe gets a wider panel, so ingredients and steps fit side by side
+  // on a big screen (see detail.css).
+  var panel = el("div", { class: "panel" + (centered ? " center" : "") + (m.type === "detail" ? " wide" : "") });
   if (!centered) attachSwipeBack(panel);
   if (m.type === "onboarding") panel.appendChild(renderOnboardingForm(m));
   else if (m.type === "add") panel.appendChild(renderAddForm(m));

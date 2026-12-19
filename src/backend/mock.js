@@ -296,12 +296,16 @@ export const MockBackend = {
   onShopping: function (cb) { return subscribe("shopping", cb); },
 
   // Mirrors shopping_items: one row per recipe, so a second add updates it.
-  setShoppingPeople: function (recipeId, people, uid) {
+  setShoppingPeople: function (recipeId, people, uid, leftOut) {
     var db = read();
     db.shopping = db.shopping || [];
     var row = db.shopping.filter(function (s) { return s.recipeId === recipeId; })[0];
     if (row) row.people = people;
-    else db.shopping.push({ recipeId: recipeId, people: people, addedBy: uid, addedAt: Date.now() });
+    else {
+      row = { recipeId: recipeId, people: people, addedBy: uid, addedAt: Date.now(), leftOut: [] };
+      db.shopping.push(row);
+    }
+    if (leftOut && leftOut.length) row.leftOut = leftOut.slice();
     write(db);
     emit("shopping");
     return later();

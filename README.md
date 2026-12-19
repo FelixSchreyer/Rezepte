@@ -141,6 +141,7 @@ db/
   migrate-008-ingredients.sql  Keeps a cooked recipe's ingredients; ingredient matches
   migrate-009-ratings-without-tolerance.sql  Drops tolerance from ratings (deletes those answers)
   migrate-010-private-checkins.sql  Makes the daily check-ins readable by the patient only
+  migrate-011-shopping-left-out.sql  Ingredients left off the shopping list ("have that already")
 docs/
   architecture.md   How the pieces fit together
 ```
