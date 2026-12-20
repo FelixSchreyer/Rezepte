@@ -29,15 +29,17 @@ import { openAccount } from "./modal.js";
 // finish: true = the last step, which offers to set up the daily reminder.
 // skip:   a function; true = leave the step out (see tourSteps()).
 // text:   a string, or a function for text that depends on the device.
+// image:  the picture that "says" the step (path from the site root);
+//         SPEAKER when left out.
 export var STEPS = [
   // 1) The basic idea
   { target: null, title: "Hello Bug!",
     text: "This is your new app - Bug&Bear! It is a shared recipe box, built specifically around you. Every recipe is tagged by different characteristics. You cook, tell Bug&Bear once a day how you feel, and over time the app helps you see which foods agree with you." },
 
   // 2) Filters & recipes
-  { target: '[data-tour="phase"]', title: "Your current phase",
+  { target: '[data-tour="phase"]', image: "images/tour/bear-phase.png", title: "Your current phase",
     text: "Set how you're doing right now in your account under Current phase, and everyone's recipe list switches to what suits you. Here you can also look at the recipes for any other phase." },
-  { target: '[data-tour="search"]', title: "Narrow it down",
+  { target: '[data-tour="search"]', image: "images/tour/bear-search.png", title: "Narrow it down",
     text: "Search by name or ingredient, or pick tags to find something specific." },
   { target: '[data-tour="add-recipe"]', title: "Add your own",
     text: "Found something that works for you? Add it here so the whole family has it." },
@@ -45,21 +47,21 @@ export var STEPS = [
     text: "The coloured mark shows from which phase on a recipe is suitable. Tap one to see its ingredients and steps." },
 
   // 3) Feedback & ingredient tracking
-  { target: '[data-tour="cooked"]', recipe: true, title: "Tap when you've eaten it",
+  { target: '[data-tour="cooked"]', recipe: true, image: "images/tour/bear-cooked.png", title: "Tap when you've eaten it",
     text: "This logs the meal together with its ingredients. Ate it earlier? Hold the button to pick a time." },
-  { target: '[data-tour="account"]', title: "One question a day",
+  { target: '[data-tour="account"]', image: "images/tour/bear-question.png", title: "One question a day",
     text: "Once per day Bug&Bear asks: How are you today? Good, so-so or bad — one tap. A dot on your avatar reminds you." },
-  { target: null, title: "Why this matters",
+  { target: null, image: "images/tour/bear-important.png", title: "Why this matters",
     text: "By tracing ingredient intake and your wellbeing, patterns emerge. This way we can identify which ingredients you tolerate well, and which ones to be careful with." },
-  { target: '[data-tour="account"]', title: "Rate the taste",
+  { target: '[data-tour="account"]', image: "images/tour/bear-rate.png", title: "Rate the taste",
     text: "Separately, rate how much you liked a recipe. New ones show up in your account under Recipes to rate." },
 
   // 4) Shopping list
-  { target: '[data-tour="shopping"]', title: "Plan & shop",
+  { target: '[data-tour="shopping"]', image: "images/tour/bear-shopping.png", title: "Plan & shop",
     text: "Add recipes to the shopping list, set how many people are eating, and the ingredients are added up for you — ready to send to Apple Reminders." },
 
   // 5) The app on the Home Screen — left out when it already runs from there.
-  { target: null, skip: isStandalone, title: "Keep it on your Home Screen",
+  { target: null, skip: isStandalone, image: "images/tour/bear-home.png", title: "Keep it on your Home Screen",
     text: installText },
 
   { target: null, finish: true, title: "You're all set, Bug!",
@@ -82,6 +84,9 @@ function installText() {
 export function tourSteps() {
   return STEPS.filter(function(s){ return !(s.skip && s.skip()); });
 }
+
+// Every step is said by the bear for now; a step can bring its own picture.
+var SPEAKER = "images/tour/bear.png";
 
 var LOCAL_KEY = "gg-tour-done-";
 var startedThisSession = false;   // the automatic start happens once per load
@@ -174,13 +179,23 @@ export function renderTour() {
     buttons.appendChild(el("button", { class: "btn btn-primary btn-sm tour-next", attrs: { type: "button" }, text: last ? "Done" : "Next", on: { click: function(){ goToStep(t.step + 1); } } }));
   }
 
-  // A live update redraws the same step: no slide-in again.
-  layer.appendChild(el("div", { class: "tour-bubble" + (t.step === lastScrolledStep ? " settled" : "") }, [
-    el("div", { class: "tour-count", text: (t.step + 1) + " / " + tourSteps().length }),
-    el("h2", { class: "tour-title", attrs: { id: "tour-title" }, text: step.title }),
-    el("p", { class: "tour-text", text: typeof step.text === "function" ? step.text() : step.text }),
+  var count = el("div", { class: "tour-count", text: (t.step + 1) + " / " + tourSteps().length });
+  var title = el("h2", { class: "tour-title", attrs: { id: "tour-title" }, text: step.title });
+  var text = el("p", { class: "tour-text", text: typeof step.text === "function" ? step.text() : step.text });
+
+  // The picture is talking: title and text sit in a speech bubble whose
+  // tail points up at it.
+  var body = [
+    el("div", { class: "tour-speaker" }, [
+      count,
+      el("img", { class: "tour-image", attrs: { src: step.image || SPEAKER, alt: "" } })
+    ]),
+    el("div", { class: "tour-says" }, [ title, text ]),
     buttons
-  ]));
+  ];
+
+  // A live update redraws the same step: no slide-in again.
+  layer.appendChild(el("div", { class: "tour-bubble" + (t.step === lastScrolledStep ? " settled" : "") }, body));
   return layer;
 }
 

@@ -1,4 +1,4 @@
-// "Members & requests" page of the account panel (admins only): let
+// "Bears & requests" page of the account panel (admins only): let
 // pending people in, turn them away, or take access back from someone. The buttons call set_member_status() in
 // Postgres, which re-checks that the caller is an admin — hiding this panel
 // from everyone else is a convenience, not the protection.
@@ -9,7 +9,7 @@ import { membersWithStatus } from "../lib/members.js";
 import { Backend } from "../backend/index.js";
 import { renderModalInPlace } from "./modal.js";
 
-var ROLE_LABEL = { patient: "Patient", member: "Member" };
+var ROLE_LABEL = { patient: "Bug", member: "Bear" };
 
 export function renderMembers(m) {
   var wrap = el("div");

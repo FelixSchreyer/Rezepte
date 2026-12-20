@@ -71,7 +71,7 @@ export function accountBadgeCount() {
 
 var PAGES = {
   ratings: { title: "Recipes to rate", body: function(){ return renderNotifications(); } },
-  members: { title: "Members & requests", body: function(m){ return renderMembers(m); } },
+  members: { title: "Bears & requests", body: function(m){ return renderMembers(m); } },
   details: { title: "Your details", body: function(m){ return renderProfileFields(m); } },
   reminder: { title: "Daily reminder", body: function(m){ return renderReminder(m); } },
   phase: { title: "Current phase", body: function(){ return renderPhasePicker(); } },
@@ -131,7 +131,7 @@ function renderMenu() {
       el("span", { class: "account-avatar", attrs: { "aria-hidden": "true" }, text: initials(me.name) }),
       el("div", { class: "account-who" }, [
         el("span", { class: "name", text: me.name }),
-        el("span", { class: "meta", text: (me.role === "patient" ? "Patient" : "Member") + (me.isAdmin ? " · Admin" : "") }),
+        el("span", { class: "meta", text: (me.role === "patient" ? "Bug" : "Bear") + (me.isAdmin ? " · Admin" : "") }),
         me.email ? el("span", { class: "meta", text: me.email }) : null
       ])
     ]),
@@ -144,7 +144,7 @@ function renderMenu() {
     activity.push(row("bell", "Recipes to rate", ratingsCount(), "ratings"));
   }
   if (isAdmin()) {
-    activity.push(row("members", "Members & requests", requestsCount(), "members"));
+    activity.push(row("members", "Bears & requests", requestsCount(), "members"));
     activity.push(row("ingredients", "Ingredients", 0, "ingredients"));
   }
   if (activity.length) wrap.appendChild(group(activity));

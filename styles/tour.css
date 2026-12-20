@@ -45,6 +45,30 @@
   to   { opacity: 1; transform: none; }
 }
 
+/* Every step: a picture top right, and title and text in a speech bubble
+   below it, its tail pointing up at the picture. */
+.tour-speaker { display: flex; align-items: flex-end; justify-content: space-between; }
+/* Same height for every picture, so the bear keeps its size whatever the
+   artwork's width. */
+.tour-image { height: 57px; width: auto; flex: none; display: block; margin-right: 6px; }
+.tour-says {
+  position: relative;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 14px;
+}
+.tour-says::before {
+  content: ""; position: absolute;
+  top: -10px; right: 30px;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom: 11px solid var(--accent);
+}
+.tour-says .tour-title { margin-top: 0; }
+.tour-says .tour-text { margin: 0; color: inherit; }
+
 .tour-count { font-size: 12px; color: var(--ink-faint); font-weight: 600; letter-spacing: 0.02em; }
 .tour-title { font-family: var(--serif); font-size: 19px; margin: 4px 0 6px; }
 .tour-text { margin: 0 0 14px; font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); }

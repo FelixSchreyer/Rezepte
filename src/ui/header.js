@@ -39,7 +39,7 @@ export function renderProfileChip() {
     el("span", { class: "dot", text: initials(me.name) }),
     el("span", { class: "who" }, [
       document.createTextNode(me.name),
-      el("span", { class: "role", text: me.role === "patient" ? "Patient" : "Member" })
+      el("span", { class: "role", text: me.role === "patient" ? "Bug" : "Bear" })
     ]),
     count ? el("span", { class: "icon-badge", attrs: { "aria-hidden": "true" }, text: count > 9 ? "9+" : String(count) }) : null
   ]);

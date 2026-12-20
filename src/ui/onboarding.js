@@ -35,10 +35,10 @@ export function renderProfileFields(m) {
   wrap.appendChild(nameField);
 
   var roleField = el("label", { class: "field" }, [
-    el("span", { class: "lbl" }, [document.createTextNode("Your role "), el("span", { class: "hint", text: "— patients can rate recipes" })])
+    el("span", { class: "lbl" }, [document.createTextNode("Your role "), el("span", { class: "hint", text: "— bugs can rate recipes" })])
   ]);
   var roleGrid = el("div", { class: "check-grid" });
-  [["member","Member"], ["patient","Patient"]].forEach(function(pair){
+  [["member","Bear"], ["patient","Bug"]].forEach(function(pair){
     var pill = el("label", { class: "check-pill" }, [
       el("input", { attrs: { type: "radio", name: "role" } }),
       document.createTextNode(pair[1])

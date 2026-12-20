@@ -525,7 +525,7 @@ describe("render — account panel", function () {
     var admin = profile({ isAdmin: true });
     setState({ myProfile: admin, members: { "mock-user-alex": admin }, modal: account("menu") });
     render();
-    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Members & requests", "Ingredients", "Current phase", "Your details", "Daily reminder", "Replay the tour", "Sign out"]);
+    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Bears & requests", "Ingredients", "Current phase", "Your details", "Daily reminder", "Replay the tour", "Sign out"]);
   });
 
   it("offers a plain member only their details and sign-out", function () {
