@@ -49,6 +49,14 @@ export function mapShoppingItem(row) {
   };
 }
 
+export function mapPlanned(row) {
+  return {
+    recipeId: row.recipe_id,
+    addedBy: row.added_by,
+    addedAt: row.added_at
+  };
+}
+
 export function mapRating(row) {
   return {
     id: row.id,

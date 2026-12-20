@@ -273,12 +273,32 @@ create policy "push: own rows only"
   using (uid = auth.uid())
   with check (uid = auth.uid() and public.is_approved());
 
+-- ---------- "To cook" shortlist (shared by the family) ----------
+-- Every recipe added to the shopping list, kept after the list is cleared.
+-- The app hides an entry once the recipe was cooked since added_at.
+create table if not exists public.planned_recipes (
+  recipe_id uuid primary key references public.recipes(id) on delete cascade,
+  added_by uuid references auth.users(id) on delete set null,
+  added_at bigint not null
+);
+
+alter table public.planned_recipes enable row level security;
+
+create policy "planned: approved members read"
+  on public.planned_recipes for select using (public.is_approved());
+create policy "planned: approved members add"
+  on public.planned_recipes for insert with check (public.is_approved());
+create policy "planned: approved members change"
+  on public.planned_recipes for update using (public.is_approved()) with check (public.is_approved());
+create policy "planned: approved members remove"
+  on public.planned_recipes for delete using (public.is_approved());
+
 -- ---------- table privileges ----------
 -- RLS policies above decide *which rows*; these grants decide whether a role
 -- may touch a table or column at all. Some Supabase projects grant everything
 -- to anon/authenticated by default, others nothing — so start from nothing
 -- and grant exactly what the app needs. `anon` (not signed in) gets nothing.
-revoke all on public.members, public.recipes, public.ratings, public.shopping_items,
+revoke all on public.members, public.recipes, public.ratings, public.shopping_items, public.planned_recipes,
   public.cook_events, public.checkins, public.push_subscriptions, public.ingredient_matches
   from anon, authenticated;
 
@@ -290,6 +310,7 @@ grant update (title, phases, tags, ingredients, instructions, prep_minutes, serv
 grant delete on public.recipes to authenticated;
 grant select, insert, update on public.ratings to authenticated;
 grant select, insert, update, delete on public.shopping_items to authenticated;
+grant select, insert, update, delete on public.planned_recipes to authenticated;
 grant select, insert, delete on public.cook_events to authenticated;
 grant update (cooked_at) on public.cook_events to authenticated;
 grant select, insert, update on public.checkins to authenticated;
@@ -342,6 +363,7 @@ alter publication supabase_realtime add table public.members;
 alter publication supabase_realtime add table public.recipes;
 alter publication supabase_realtime add table public.ratings;
 alter publication supabase_realtime add table public.shopping_items;
+alter publication supabase_realtime add table public.planned_recipes;
 alter publication supabase_realtime add table public.cook_events;
 alter publication supabase_realtime add table public.checkins;
 alter publication supabase_realtime add table public.ingredient_matches;

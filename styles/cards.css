@@ -95,10 +95,24 @@
   scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
-.shelf-track > .card {
+.shelf-track > .card,
+.shelf-track > .card-wrap {
   flex: 0 0 260px;
   scroll-snap-align: start;
 }
 @media (max-width: 520px) {
-  .shelf-track > .card { flex-basis: 78%; }
+  .shelf-track > .card,
+  .shelf-track > .card-wrap { flex-basis: 78%; }
 }
+
+/* "To cook" shelf: the card fills its wrapper, the ✕ sits on its corner. */
+.card-wrap { position: relative; display: flex; }
+.card-wrap > .card { flex: 1; min-width: 0; }
+.card-remove {
+  position: absolute; top: 8px; right: 8px;
+  width: 30px; height: 30px;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: var(--surface); color: var(--ink-faint);
+  font-size: 13px; line-height: 1; cursor: pointer;
+}
+.card-remove:hover { color: var(--ink); border-color: var(--ink-faint); }

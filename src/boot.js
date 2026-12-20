@@ -55,6 +55,10 @@ export function syncSubscriptions() {
       state.shopping = items;
       render();
     }));
+    unsubscribers.push(Backend.onPlanned(function (planned) {
+      state.planned = planned;
+      render();
+    }));
     unsubscribers.push(Backend.onCookEvents(function (events) {
       state.cookEvents = events;
       render();
@@ -164,6 +168,7 @@ export async function signOut() {
   state.ratings = [];
   state.shopping = [];
   state.shoppingTidy = null;
+  state.planned = [];
   state.cookEvents = [];
   state.checkins = [];
   state.ingredientMatches = [];

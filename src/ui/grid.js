@@ -5,6 +5,8 @@ import { PHASES, PHASE_MAP } from "../config.js";
 import { root, state } from "../state.js";
 import { el } from "../lib/dom.js";
 import { allTags, filteredRecipes, ratingSummary, starString, recipePhases } from "../lib/recipes.js";
+import { plannedRecipes } from "../lib/planned.js";
+import { Backend } from "../backend/index.js";
 import { openDetail } from "./modal.js";
 import { render } from "./app.js";
 
@@ -22,12 +24,19 @@ export function emptyCopy() {
   };
 }
 
-// Browsing (only the phase filter set): one sideways-scrolling shelf with
-// every recipe, then one per tag that has any. Searching or picking tags in
-// the filter is looking for something specific, so that shows a plain grid.
+// Browsing (only the phase filter set): the "To cook" shortlist if it has
+// anything, one sideways-scrolling shelf with every recipe, then one per tag
+// that has any. Searching or picking tags in the filter is looking for
+// something specific, so that shows a plain grid.
 export function renderGrid() {
   var wrap = el("div", { class: "recipes" });
   var list = filteredRecipes();
+  var narrowed = state.search.trim() || Object.keys(state.activeTags).some(function(t){ return state.activeTags[t]; });
+
+  // Not phase-filtered: what was bought for is worth seeing either way.
+  var toCook = narrowed ? [] : plannedRecipes(state.planned, state.cookEvents, state.recipes);
+  if (toCook.length) wrap.appendChild(renderToCookShelf(toCook));
+
   if (!list.length) {
     var copy = emptyCopy();
     wrap.appendChild(el("div", { class: "grid" }, [
@@ -39,7 +48,6 @@ export function renderGrid() {
     return wrap;
   }
 
-  var narrowed = state.search.trim() || Object.keys(state.activeTags).some(function(t){ return state.activeTags[t]; });
   if (narrowed) {
     var grid = el("div", { class: "grid" });
     list.forEach(function(r){ grid.appendChild(renderCard(r)); });
@@ -90,6 +98,28 @@ function renderShelf(title, list, tag) {
   var track = el("div", { class: "shelf-track" });
   list.forEach(function(r){ track.appendChild(renderCard(r)); });
   return el("section", { class: "shelf", attrs: { "aria-label": title } }, [head, track]);
+}
+
+// Recipes put on the shopping list and not cooked since. Each card has an ✕
+// beside it (a button can't sit inside the card's own button); "Cooked"
+// takes a recipe off by itself.
+function renderToCookShelf(list) {
+  var head = el("div", { class: "shelf-head" }, [
+    el("h2", { text: "To cook" }),
+    el("span", { class: "shelf-count", text: String(list.length) })
+  ]);
+  var track = el("div", { class: "shelf-track" });
+  list.forEach(function(r){
+    track.appendChild(el("div", { class: "card-wrap" }, [
+      renderCard(r),
+      el("button", {
+        class: "card-remove", text: "✕",
+        attrs: { type: "button", "aria-label": "Remove " + (r.title || "recipe") + " from To cook", title: "Remove from To cook" },
+        on: { click: function(){ Backend.removePlanned(r.id).catch(function(){}); } }
+      })
+    ]));
+  });
+  return el("section", { class: "shelf shelf-to-cook", attrs: { "aria-label": "To cook" } }, [head, track]);
 }
 
 export function renderCard(r) {

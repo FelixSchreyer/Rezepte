@@ -89,7 +89,7 @@ function uuid() {
 
 // ---------------- subscriptions ----------------
 
-var listeners = { members: [], recipes: [], ratings: [], shopping: [], cookEvents: [], checkins: [], ingredientMatches: [] };
+var listeners = { members: [], recipes: [], ratings: [], shopping: [], planned: [], cookEvents: [], checkins: [], ingredientMatches: [] };
 var syncCb = function () {};
 
 function rowsFor(table, db) {
@@ -402,6 +402,26 @@ export const MockBackend = {
     return later();
   },
 
+  onPlanned: function (cb) { return subscribe("planned", cb); },
+
+  // Mirrors planned_recipes: one row per recipe, a second add restarts it.
+  addPlanned: function (recipeId, uid) {
+    var db = read();
+    db.planned = (db.planned || []).filter(function (p) { return p.recipeId !== recipeId; });
+    db.planned.push({ recipeId: recipeId, addedBy: uid, addedAt: Date.now() });
+    write(db);
+    emit("planned");
+    return later();
+  },
+
+  removePlanned: function (recipeId) {
+    var db = read();
+    db.planned = (db.planned || []).filter(function (p) { return p.recipeId !== recipeId; });
+    write(db);
+    emit("planned");
+    return later();
+  },
+
   // Mirrors the delete policy and the on-delete-cascades in db/schema.sql.
   deleteRecipe: function (recipeId) {
     var db = read();
@@ -414,12 +434,14 @@ export const MockBackend = {
     db.recipes = db.recipes.filter(function (r) { return r.id !== recipeId; });
     db.ratings = db.ratings.filter(function (r) { return r.recipeId !== recipeId; });
     db.shopping = (db.shopping || []).filter(function (s) { return s.recipeId !== recipeId; });
+    db.planned = (db.planned || []).filter(function (p) { return p.recipeId !== recipeId; });
     db.cookEvents = (db.cookEvents || []).filter(function (c) { return c.recipeId !== recipeId; });
     if (recipe.photoPath && db.photos) delete db.photos[recipe.photoPath];
     write(db);
     emit("recipes");
     emit("ratings");
     emit("shopping");
+    emit("planned");
     emit("cookEvents");
     return later();
   },

@@ -19,6 +19,7 @@ export var state = {
   ratings: [],           // [{id, recipeId, uid, name, stars, comment}] — taste only
   shopping: [],          // [{recipeId, people, addedBy, addedAt}] — the family's list
   shoppingTidy: null,
+  planned: [],           // [{recipeId, addedBy, addedAt}] — the "To cook" shortlist (see lib/planned.js)
   cookEvents: [],        // [{id, recipeId, cookedAt, cookedBy}] — "Cooked", counts as eaten by the patient
   checkins: [],
   ingredientMatches: [], // [{key, offId, source}] — ingredient lines the AI or an admin matched (see lib/ingredients.js)          // [{id, uid, day, state, phase}] — the patient's daily "How are you today?"    // {source, items}: the AI-tidied list, while it still matches

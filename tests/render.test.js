@@ -29,6 +29,7 @@ function setState(patch) {
   state.ratings = [];
   state.shopping = [];
   state.shoppingTidy = null;
+  state.planned = [];
   state.cookEvents = [];
   state.ingredientMatches = [];
   // Checked in already, so whether the reminder is due doesn't depend on
@@ -150,6 +151,28 @@ describe("render — the recipe shelves", function () {
     setState({ recipes: SEED_RECIPES, activePhase: "severe", search: "zzzznothing" });
     render();
     expect(root.textContent).toContain("Nothing filed under Severe yet");
+  });
+
+  it("puts a \"To cook\" shelf first for recipes on it, with a remove button", function () {
+    var r = SEED_RECIPES[0];
+    setState({ recipes: SEED_RECIPES, planned: [{ recipeId: r.id, addedBy: "x", addedAt: 100 }] });
+    render();
+    var first = root.querySelectorAll(".shelf")[0];
+    expect(first.querySelector("h2").textContent).toBe("To cook");
+    expect(first.querySelectorAll(".card")).toHaveLength(1);
+    expect(first.querySelectorAll(".card-remove")).toHaveLength(1);
+  });
+
+  it("leaves out the \"To cook\" shelf when nothing is on it or it was cooked since", function () {
+    var r = SEED_RECIPES[0];
+    setState({ recipes: SEED_RECIPES, planned: [] });
+    render();
+    expect(root.querySelector(".shelf h2").textContent).toBe("All recipes");
+
+    setState({ recipes: SEED_RECIPES, planned: [{ recipeId: r.id, addedBy: "x", addedAt: 100 }],
+      cookEvents: [{ id: "c", recipeId: r.id, cookedAt: 200, cookedBy: "x" }] });
+    render();
+    expect(root.querySelector(".shelf h2").textContent).toBe("All recipes");
   });
 
   it("renders the header and the filter controls alongside the grid", function () {

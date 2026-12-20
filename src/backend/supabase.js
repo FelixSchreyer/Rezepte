@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
-import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin, mapIngredientMatch } from "./mappers.js";
+import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapPlanned, mapCookEvent, mapCheckin, mapIngredientMatch } from "./mappers.js";
 import { blobToBase64 } from "../lib/photos.js";
 
 /**
@@ -33,7 +33,8 @@ import { blobToBase64 } from "../lib/photos.js";
  *   updateRecipe(recipeId, data) -> Promise<void>   (title, phases, tags, ingredients,
  *                                   instructions, prepMinutes, servings)
  *   deleteRecipe(recipeId)       -> Promise<void>   (whoever added it, or an admin; its
- *                                   ratings, shopping entry and photo go with it)
+ *                                   ratings, shopping entry, shortlist entry and
+ *                                   photo go with it)
  *   uploadPhoto(uid, blob)       -> Promise<path>   (a JPEG, already resized)
  *   photoUrls(paths)             -> Promise<{ path: url }>  (valid ~24h)
  *   setRecipePhoto(recipeId, path) -> Promise<void>  (the replaced photo is removed)
@@ -43,6 +44,10 @@ import { blobToBase64 } from "../lib/photos.js";
  *   removeFromShopping(recipeId) -> Promise<void>
  *   clearShopping()              -> Promise<void>
  *   tidyShoppingList(lines)      -> Promise<string[]>   (LLM; same error codes as below)
+ *   onPlanned(cb)                -> unsubscribe();  cb(Array<{recipeId, addedBy, addedAt}>)
+ *                                   (the "To cook" shortlist; cooked ones are hidden by the app)
+ *   addPlanned(recipeId, uid)    -> Promise<void>   (adds, or restarts added_at)
+ *   removePlanned(recipeId)      -> Promise<void>
  *   structureRecipe(text, tags, images) -> Promise<{ title, ingredients, steps, instructions, prepMinutes, servings, tags }>
  *                                   (steps: string[]; an older function deployment sends only
  *                                   instructions, as numbered lines)
@@ -81,7 +86,7 @@ import { blobToBase64 } from "../lib/photos.js";
  *
  * BACKEND: Supabase (Postgres + Auth + Realtime).
  * Schema: see db/schema.sql (tables: members, recipes, ratings,
- * shopping_items, cook_events, checkins, push_subscriptions,
+ * shopping_items, planned_recipes, cook_events, checkins, push_subscriptions,
  * ingredient_matches; row-level
  * security policies; realtime on all but push_subscriptions).
  */
@@ -368,6 +373,20 @@ export const Backend = (function () {
     // PostgREST refuses a DELETE without a filter; every row matches this one.
     clearShopping: async function () {
       check(await sb.from("shopping_items").delete().gte("added_at", 0));
+    },
+
+    onPlanned: function (cb) {
+      return liveTable("planned_recipes", mapPlanned, cb);
+    },
+
+    // A fresh added_at each time, so a recipe cooked before can come back.
+    addPlanned: async function (recipeId, uid) {
+      var row = { recipe_id: recipeId, added_by: uid, added_at: Date.now() };
+      check(await sb.from("planned_recipes").upsert(row, { onConflict: "recipe_id" }));
+    },
+
+    removePlanned: async function (recipeId) {
+      check(await sb.from("planned_recipes").delete().eq("recipe_id", recipeId));
     },
 
     tidyShoppingList: async function (lines) {

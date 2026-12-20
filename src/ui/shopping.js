@@ -49,10 +49,14 @@ export function peopleStepper(people, onChange) {
   ]);
 }
 
-// `leftOut` (ingredient lines not to count) only when adding a recipe.
+// `leftOut` (ingredient lines not to count) only when adding a recipe —
+// which also puts it on the "To cook" shortlist (lib/planned.js), where it
+// stays after the shopping list is cleared.
 export function setPeople(recipeId, people, leftOut) {
   people = Math.max(1, Math.min(MAX_PEOPLE, people));
-  return Backend.setShoppingPeople(recipeId, people, state.uid, leftOut);
+  var saved = Backend.setShoppingPeople(recipeId, people, state.uid, leftOut);
+  if (leftOut === undefined) return saved;
+  return Promise.all([saved, Backend.addPlanned(recipeId, state.uid)]);
 }
 
 export function renderShopping(m) {

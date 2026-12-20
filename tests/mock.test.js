@@ -402,6 +402,39 @@ describe("MockBackend — shopping list", function () {
   });
 });
 
+describe("MockBackend — To cook shortlist", function () {
+  beforeAll(reset);
+
+  async function rows(fn) {
+    var got = [];
+    var off = MockBackend.onPlanned(function (r) { got = r; });
+    await fn();
+    off();
+    return got;
+  }
+
+  it("adds a recipe once, restarting added_at on a second add", async function () {
+    var first = await rows(function () { return MockBackend.addPlanned("r-congee", ALEX); });
+    var got = await rows(async function () {
+      await new Promise(function (r) { setTimeout(r, 5); });
+      await MockBackend.addPlanned("r-congee", ALEX);
+    });
+    expect(got).toHaveLength(1);
+    expect(got[0].recipeId).toBe("r-congee");
+    expect(got[0].addedAt > first[0].addedAt).toBe(true);
+  });
+
+  it("is left alone when the shopping list is cleared", async function () {
+    var got = await rows(function () { return MockBackend.clearShopping(); });
+    expect(got.map(function (r) { return r.recipeId; })).toEqual(["r-congee"]);
+  });
+
+  it("removes one recipe", async function () {
+    var got = await rows(function () { return MockBackend.removePlanned("r-congee"); });
+    expect(got).toEqual([]);
+  });
+});
+
 describe("MockBackend — deleting recipes", function () {
   beforeAll(reset);
 
@@ -427,10 +460,12 @@ describe("MockBackend — deleting recipes", function () {
   it("lets whoever added it delete it, with its ratings and shopping entry", async function () {
     await MockBackend.signIn("sam@example.com", SEED_PASSWORD);
     await MockBackend.setShoppingPeople("r-broth", 2, "mock-user-sam");
+    await MockBackend.addPlanned("r-broth", "mock-user-sam");
     await MockBackend.deleteRecipe("r-broth");   // Sam's own
     expect(ids(await current(MockBackend.onRecipes)).indexOf("r-broth")).toBe(-1);
     expect(ids(await current(MockBackend.onRatings), "recipeId").indexOf("r-broth")).toBe(-1);
     expect(ids(await current(MockBackend.onShopping), "recipeId").indexOf("r-broth")).toBe(-1);
+    expect(ids(await current(MockBackend.onPlanned), "recipeId").indexOf("r-broth")).toBe(-1);
   });
 
   it("lets an admin delete anyone's recipe", async function () {
