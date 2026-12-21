@@ -111,3 +111,8 @@
 .ingr-edit { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .ingr-results { display: flex; flex-wrap: wrap; gap: 6px; }
 .ingr-credit { font-size: 12px; color: var(--ink-faint); margin: 18px 0 0; }
+.trait-section { margin-top: 28px; }
+.trait-title { font-family: var(--serif); font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+.trait-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.trait-chip { color: var(--ink-soft); }
+.trait-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

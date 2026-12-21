@@ -105,6 +105,8 @@ src/
     push.js         Web push: availability, subscribe, unsubscribe
     ingredients.js  Matches ingredient lines to the dictionary (pure)
     ingredient-sync.js  Loads the dictionary, asks the AI about unmatched lines
+    trait-sync.js   Dish traits (fatty, spicy, …) per recipe: AI estimate, corrections
+    patterns.js     The pattern analysis: which foods went before worse/better days (pure)
   ui/
     app.js          render() — rebuilds the view from `state`
     screens.js      Loading / connection-failed / waiting / no-access screens
@@ -122,7 +124,8 @@ src/
     checkin.js      "How are you today?" — the patient's daily check-in
     reminder.js     Account page (patients): check-in time + notifications
     tour.js         Guided tour for a new patient (texts in STEPS), replayable from the account
-    ingredients.js  Account page (admins): how eaten ingredients were matched, corrections
+    ingredients.js  Account page (admins): how eaten ingredients were matched, dish traits, corrections
+    patterns.js     Account page (patients): what went before worse / better days
     notifications.js  Account page: recipes waiting for the patient's rating
     members.js      Account page (admins): let people in, decline, remove access
 styles/             One stylesheet per concern; tokens.css must load first
@@ -145,8 +148,12 @@ db/
   migrate-011-shopping-left-out.sql  Ingredients left off the shopping list ("have that already")
   migrate-012-service-role-grants.sql  Table privileges the daily-checkin function needs
   migrate-013-tour.sql  Remembers who has seen the guided tour (members.tour_done_at)
+  migrate-014-planned-recipes.sql  The "To cook" shortlist
+  migrate-015-dish-traits.sql  Dish traits per recipe, and their snapshot on each cook event
+  migrate-016-keep-cook-history.sql  Deleting a recipe keeps its "Cooked" history
 docs/
   architecture.md   How the pieces fit together
+  pattern-analysis.pdf  The pattern analysis algorithm, fully described
 ```
 
 ## Backend
@@ -264,8 +271,8 @@ hierarchy), © Open Food Facts contributors, under the
 Eaten ingredient lines are matched onto it — see docs/architecture.md. To
 pick up a newer taxonomy, run `python3 scripts/build-ingredient-vocab.py` and
 commit the result. Matching lines the dictionary can't place uses the
-`structure-recipe` Edge Function (`task: "match-ingredients"`), so redeploy it
-after updating it.
+`structure-recipe` Edge Function (`task: "match-ingredients"`, and
+`task: "dish-traits"` for the dish traits), so redeploy it after updating it.
 
 ## Deploying
 

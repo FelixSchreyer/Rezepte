@@ -1,4 +1,4 @@
-// Supabase Edge Function: the app's three LLM features, using Google Gemini.
+// Supabase Edge Function: the app's four LLM features, using Google Gemini.
 //
 // Why a server function: the Gemini API key must never reach the browser.
 // It lives in the function's secrets (GEMINI_API_KEY), and only approved
@@ -31,6 +31,15 @@
 //   app sends a short candidate list per line; the model can only choose
 //   from it, never name something new.
 //
+// 4. Dish traits
+//   POST { task: "dish-traits", items: [{ id, title, ingredients: string[], steps: string }],
+//          traits: [{ id, hint }] }
+//   200  { items: [{ id, traits: string[] }] }   traits = ids from the given list only
+//
+//   Estimates which properties (fatty, spicy, …) a whole dish has, for the
+//   pattern analysis. The app defines the traits; the model only says yes
+//   or no to each.
+//
 // Errors: 4xx/5xx { error: string }   (429 = quota used up, 503 = Gemini busy)
 //
 // Deploy: Supabase Dashboard -> Edge Functions -> Deploy a new function ->
@@ -57,6 +66,9 @@ const MAX_LIST_ITEMS = 300;
 const MAX_LIST_ITEM = 200;
 const MAX_MATCH_ITEMS = 100;
 const MAX_CANDIDATES = 30;
+const MAX_DISHES = 20;
+const MAX_TRAITS = 12;
+const MAX_STEPS = 4000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -279,6 +291,84 @@ function matchTask(body: Record<string, unknown>): Task {
   };
 }
 
+// ---------------- task 4: dish traits ----------------
+
+const TRAITS_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    items: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { id: { type: "STRING" }, traits: { type: "ARRAY", items: { type: "STRING" } } },
+        required: ["id", "traits"],
+      },
+    },
+  },
+  required: ["items"],
+};
+
+type Dish = { id: string; title: string; ingredients: string[]; steps: string };
+type Trait = { id: string; hint: string };
+
+function traitsPrompt(dishes: Dish[], traits: Trait[]) {
+  return [
+    "You describe home-cooked dishes for a food diary of someone with a bowel disease.",
+    "For each dish, list which of these traits clearly apply to the dish as served:",
+    ...traits.map((t) => "- " + t.id + ": " + t.hint),
+    "Rules:",
+    "- Judge the whole dish by its ingredients, amounts and cooking method, not by single small additions (a teaspoon of oil does not make a dish fatty; a pinch of chili does not make it spicy).",
+    "- When in doubt, leave the trait out.",
+    "- Use only the trait ids above, exactly as written. An empty list is a valid answer.",
+    "- Answer every dish, using its id exactly as given.",
+    "",
+    ...dishes.flatMap((d) => [
+      "Dish id: " + d.id,
+      "Title: " + d.title,
+      "Ingredients: " + d.ingredients.join("; "),
+      ...(d.steps ? ["Steps: " + d.steps] : []),
+      "",
+    ]),
+  ].join("\n");
+}
+
+function traitsTask(body: Record<string, unknown>): Task {
+  const traits: Trait[] = (Array.isArray(body.traits) ? body.traits : []).map((t) => ({
+    id: typeof t?.id === "string" ? t.id.trim() : "",
+    hint: typeof t?.hint === "string" ? t.hint.trim() : "",
+  })).filter((t) => t.id);
+  const dishes: Dish[] = (Array.isArray(body.items) ? body.items : []).map((d) => ({
+    id: typeof d?.id === "string" ? d.id.trim() : "",
+    title: typeof d?.title === "string" ? d.title.trim() : "",
+    ingredients: strings(d?.ingredients),
+    steps: typeof d?.steps === "string" ? d.steps.trim() : "",
+  })).filter((d) => d.id && (d.title || d.ingredients.length));
+  if (!dishes.length || !traits.length) return reply(400, { error: "nothing to describe" });
+  if (dishes.length > MAX_DISHES || traits.length > MAX_TRAITS ||
+    traits.some((t) => t.id.length > 40 || t.hint.length > MAX_LIST_ITEM) ||
+    dishes.some((d) => d.id.length > 64 || d.title.length > MAX_LIST_ITEM || d.ingredients.length > 60 ||
+      d.ingredients.some((i) => i.length > MAX_LIST_ITEM) || d.steps.length > MAX_STEPS)) {
+    return reply(400, { error: "too many items" });
+  }
+  return {
+    request: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: traitsPrompt(dishes, traits) }] }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: TRAITS_SCHEMA, temperature: 0 },
+    }),
+    // Only dishes that were asked about, and only traits from the list.
+    shape: (out) => {
+      const ids = new Set(dishes.map((d) => d.id));
+      const known = new Set(traits.map((t) => t.id));
+      const answers = (Array.isArray(out.items) ? out.items : []).flatMap((a: { id?: unknown; traits?: unknown }) => {
+        const id = typeof a?.id === "string" ? a.id.trim() : "";
+        if (!ids.has(id)) return [];
+        return [{ id, traits: [...new Set(strings(a.traits).filter((t) => known.has(t)))] }];
+      });
+      return answers.length ? { items: answers } : null;
+    },
+  };
+}
+
 // ---------------- the request ----------------
 
 Deno.serve(async (req) => {
@@ -308,6 +398,7 @@ Deno.serve(async (req) => {
 
   const task = body.task === "tidy-list" ? listTask(body)
     : body.task === "match-ingredients" ? matchTask(body)
+    : body.task === "dish-traits" ? traitsTask(body)
     : recipeTask(body);
   if (task instanceof Response) return task;
 

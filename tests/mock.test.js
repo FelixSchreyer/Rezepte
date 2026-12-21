@@ -563,6 +563,35 @@ describe("MockBackend — cooked and check-ins", function () {
     expect(mine[0].source).toBe("manual");
   });
 
+  it("keeps the dish traits as they were when cooked, null when not known", async function () {
+    var got = [];
+    var off = MockBackend.onCookEvents(function (rows) { got = rows; });
+    var a = await MockBackend.addCookEvent("r-congee", ALEX, 1000, ["200 g rice"], ["fatty"]);
+    var b = await MockBackend.addCookEvent("r-congee", ALEX, 1000, ["200 g rice"]);
+    off();
+    expect(got.filter(function (c) { return c.id === a; })[0].traits).toEqual(["fatty"]);
+    expect(got.filter(function (c) { return c.id === b; })[0].traits).toBe(null);
+  });
+
+  it("keeps one traits row per recipe, the latest winning", async function () {
+    var got = [];
+    var off = MockBackend.onRecipeTraits(function (rows) { got = rows; });
+    await MockBackend.saveRecipeTraits([{ recipeId: "r-congee", traits: ["fatty"], basis: "x", source: "llm" }], ALEX);
+    await MockBackend.saveRecipeTraits([{ recipeId: "r-congee", traits: [], basis: "x", source: "manual" }], ALEX);
+    off();
+    var mine = got.filter(function (t) { return t.recipeId === "r-congee"; });
+    expect(mine).toHaveLength(1);
+    expect(mine[0].traits).toEqual([]);
+    expect(mine[0].source).toBe("manual");
+  });
+
+  it("estimates dish traits only from the given list", async function () {
+    var res = await MockBackend.classifyDishes(
+      [{ id: "r1", title: "Chili con carne", ingredients: ["1 chili", "200 g beans"], steps: "" }],
+      [{ id: "spicy", hint: "" }]);
+    expect(res).toEqual([{ id: "r1", traits: ["spicy"] }]);
+  });
+
   it("answers an ingredient match with a candidate index", async function () {
     var res = await MockBackend.matchIngredients([{ key: "scallion", candidates: ["spring onion", "onion"] }, { key: "x", candidates: [] }]);
     expect(res).toEqual([{ key: "scallion", choice: 0 }, { key: "x", choice: -1 }]);
@@ -621,13 +650,16 @@ describe("MockBackend — cooked and check-ins", function () {
     expect((await MockBackend.fetchProfile(ALEX)).tourDoneAt).toBe(4242);
   });
 
-  it("drops a recipe's cook events when it is deleted", async function () {
+  it("keeps a deleted recipe's cook events, without the link to it", async function () {
     var got = [];
     var off = MockBackend.onCookEvents(function (rows) { got = rows; });
-    await MockBackend.addCookEvent("r-eggs", ALEX, 1000);
+    var id = await MockBackend.addCookEvent("r-eggs", ALEX, 1000, ["2 eggs"], ["fatty"]);
     await MockBackend.deleteRecipe("r-eggs");
     off();
-    expect(got.filter(function (c) { return c.recipeId === "r-eggs"; })).toHaveLength(0);
+    var ev = got.filter(function (c) { return c.id === id; })[0];
+    expect(ev.recipeId).toBe(null);
+    expect(ev.ingredients).toEqual(["2 eggs"]);
+    expect(ev.traits).toEqual(["fatty"]);
   });
 });
 

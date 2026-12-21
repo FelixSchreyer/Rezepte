@@ -12,6 +12,7 @@ import { peopleStepper, setPeople, shoppingItemFor } from "./shopping.js";
 import { DEFAULT_SERVINGS, leftOutLines } from "../lib/shopping.js";
 import { fromLocalInput, lastCooked, quickCookTimes, toLocalInput } from "../lib/checkins.js";
 import { matchInBackground } from "../lib/ingredient-sync.js";
+import { currentTraits, traitsInBackground } from "../lib/trait-sync.js";
 
 // Layout, top to bottom:
 //
@@ -344,9 +345,13 @@ function logCooked(m, r, at) {
   m.cookError = "";
   renderModalInPlace();
   var lines = (r.ingredients || []).slice();
-  Backend.addCookEvent(r.id, state.uid, at, lines).then(function(id){
+  // Snapshot of the dish traits too; null while not estimated yet (the
+  // analysis then uses the recipe's traits once they exist).
+  var traits = currentTraits(r, state.recipeTraits);
+  Backend.addCookEvent(r.id, state.uid, at, lines, traits).then(function(id){
     showCookNote(m, { id: id, at: at });
     matchInBackground(lines).catch(function(){ /* stays unmatched; see the Ingredients page */ });
+    if (!traits) traitsInBackground([r]).catch(function(){ /* estimated later; see the Ingredients page */ });
   }).catch(function(){ cookFailed(m); });
 }
 

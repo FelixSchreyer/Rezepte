@@ -548,13 +548,20 @@ describe("render — account panel", function () {
     var admin = profile({ isAdmin: true });
     setState({ myProfile: admin, members: { "mock-user-alex": admin }, modal: account("menu") });
     render();
-    expect(rowLabels()).toEqual(["How are you today?", "Recipes to rate", "Bears & requests", "Ingredients", "Current phase", "Your details", "Daily reminder", "Replay the tour", "Sign out"]);
+    expect(rowLabels()).toEqual(["How are you today?", "Patterns", "Recipes to rate", "Bears & requests", "Ingredients", "Current phase", "Your details", "Appearance", "Daily reminder", "Replay the tour", "Sign out"]);
+  });
+
+  it("opens the patients' Patterns page inside the panel", function () {
+    setState({ modal: account("patterns") });
+    render();
+    expect(root.querySelector(".panel-head h2").textContent).toBe("Patterns");
+    expect(root.querySelectorAll(".back-btn")).toHaveLength(1);
   });
 
   it("offers a plain member only their details and sign-out", function () {
     setState({ myProfile: profile({ role: "member" }), modal: account("menu") });
     render();
-    expect(rowLabels()).toEqual(["Your details", "Sign out"]);
+    expect(rowLabels()).toEqual(["Your details", "Appearance", "Sign out"]);
   });
 
   it("shows the count on the row it belongs to", function () {
@@ -782,7 +789,7 @@ describe("render — cooked and the daily check-in", function () {
     setState({ recipes: SEED_RECIPES, modal: { type: "detail", recipeId: congee.id, ratingStars: 0, ratingComment: "" } });
     render();
     expect(root.querySelectorAll(".cook-btn")).toHaveLength(1);
-    expect(root.querySelector(".detail-cook-last").textContent).toContain("hold to pick a time");
+    expect(root.querySelector(".detail-cook-last").textContent).toContain("Hold to pick a time");
   });
 
   it("says when a recipe was last cooked", function () {

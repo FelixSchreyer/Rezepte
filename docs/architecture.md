@@ -361,6 +361,37 @@ sliced" and "1 green onion" must both count as spring onion.
 - **Corrections**: admins see every eaten line and what it matched under
   Account → Ingredients, and can pick another entry or "Not an ingredient".
   A correction wins over the dictionary and the AI.
+- **Dish traits** (`DISH_TRAITS` in config.js: fatty, fried, sour, sweet,
+  spicy, high-fibre, raw) describe a whole dish, not one ingredient. The AI
+  estimates them once per recipe (`lib/trait-sync.js`, `recipe_traits`); a
+  fingerprint of the recipe (`basis`) makes it ask again after an edit.
+  "Cooked" copies them into the cook event (`cook_events.traits`; null = not
+  estimated yet, then the recipe's current ones are used). Admins correct
+  them on the same page; a correction stays.
+
+## Pattern analysis
+
+`lib/patterns.js` (pure) looks for foods that went before the patient's days
+getting worse — or better. It runs on the patient's own device, because only
+they can read their check-ins, and is shown on Account → Patterns
+(`ui/patterns.js`, patients only): one version at a time (Short · Medium ·
+Long), a card per suspicion, its numbers on tap.
+The full method, with the reasons behind every rule and the simulation
+results, is in [pattern-analysis.pdf](pattern-analysis.pdf). In short:
+
+- Check-ins become scores (good 0, so-so 1, bad 2). A *case* is a day that
+  departs from the patient's own baseline (three versions: 2, 3 or 7 days
+  before), so a flare that stays bad is no case.
+- Case-crossover: the features eaten 0–1, 2–3 and 4–7 days before a case are
+  compared with the same windows before control days within ±8 weeks (any
+  day that is not a case in that direction). Only stable windows count, for
+  cases and controls alike.
+- Features: ingredients, their Open Food Facts groups, combinations eaten
+  together (clustered), time of day, weekend, dish traits.
+- Observed vs expected, shrunk towards 1; a suspicion needs the lower end of
+  a 99.9% interval above 1. The tests in `tests/patterns.test.js` plant a
+  trigger in made-up histories and check it is found, and that a flare's
+  bland food and pure chance are not flagged.
 
 ## The account panel
 

@@ -3,6 +3,7 @@
 //
 //   menu      who you are + the rows below
 //   ratings   recipes waiting for your rating   (patients only)
+//   patterns  what went before worse / better days (patients only, see ui/patterns.js)
 //   reminder  daily check-in time + push        (patients only)
 //   phase     current phase, shared with all    (patients only)
 //   members   access requests + member list     (admins only)
@@ -27,6 +28,7 @@ import { renderMembers } from "./members.js";
 import { renderProfileFields } from "./onboarding.js";
 import { renderReminder } from "./reminder.js";
 import { renderIngredients } from "./ingredients.js";
+import { renderPatterns } from "./patterns.js";
 import { renderPhasePicker } from "./filters.js";
 import { startTour } from "./tour.js";
 import { PHASE_MAP } from "../config.js";
@@ -37,6 +39,7 @@ var ICONS = {
   members: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   checkin: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
   ingredients: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  patterns: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   phase: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   appearance: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -76,6 +79,7 @@ var PAGES = {
   reminder: { title: "Daily reminder", body: function(m){ return renderReminder(m); } },
   phase: { title: "Current phase", body: function(){ return renderPhasePicker(); } },
   ingredients: { title: "Ingredients", body: function(m){ return renderIngredients(m); } },
+  patterns: { title: "Patterns", body: function(m){ return renderPatterns(m); } },
   appearance: { title: "Appearance", body: function(){ return renderAppearance(); } }
 };
 
@@ -141,6 +145,7 @@ function renderMenu() {
   var activity = [];
   if (me.role === "patient") {
     activity.push(actionRow("checkin", "How are you today?", checkinCount(), function(){ openCheckin(dayKey(Date.now())); }));
+    activity.push(row("patterns", "Patterns", 0, "patterns"));
     activity.push(row("bell", "Recipes to rate", ratingsCount(), "ratings"));
   }
   if (isAdmin()) {
@@ -184,6 +189,7 @@ function row(iconName, label, count, view, value) {
     // Whether push is on is checked afresh each time the page opens.
     if (view === "reminder") { m.pushOn = undefined; m.pushChecking = false; m.pushBusy = false; }
     if (view === "ingredients") { m.editKey = ""; m.search = ""; m.matching = false; }
+    if (view === "patterns") { m.version = "medium"; m.openKey = ""; }
     render();
   }, value);
 }

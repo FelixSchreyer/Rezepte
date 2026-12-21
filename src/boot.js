@@ -71,6 +71,10 @@ export function syncSubscriptions() {
       state.ingredientMatches = matches;
       render();
     }));
+    unsubscribers.push(Backend.onRecipeTraits(function (rows) {
+      state.recipeTraits = rows;
+      render();
+    }));
   }
 }
 
@@ -172,6 +176,7 @@ export async function signOut() {
   state.cookEvents = [];
   state.checkins = [];
   state.ingredientMatches = [];
+  state.recipeTraits = [];
   state.photoUrls = {};
   state.photoUrlsAt = 0;
   state.syncFailed = false;

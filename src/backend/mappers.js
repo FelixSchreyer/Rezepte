@@ -76,7 +76,21 @@ export function mapCookEvent(row) {
     cookedAt: row.cooked_at,
     cookedBy: row.cooked_by,
     ingredients: row.ingredients || [],
+    // null = cooked before dish traits existed (the analysis then uses the
+    // recipe's current ones); [] = none of the traits apply.
+    traits: Array.isArray(row.traits) ? row.traits : null,
     createdAt: row.created_at
+  };
+}
+
+export function mapRecipeTraits(row) {
+  return {
+    recipeId: row.recipe_id,
+    traits: row.traits || [],
+    basis: row.basis || "",
+    source: row.source,
+    updatedBy: row.updated_by,
+    updatedAt: row.updated_at
   };
 }
 

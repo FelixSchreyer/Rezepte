@@ -6,12 +6,18 @@
 //   m.editKey   the row being corrected, or ""
 //   m.search    the search text while correcting
 //   m.matching  the AI is being asked about the remaining lines
+//   m.traiting  the AI is estimating dish traits
+//
+// Below the ingredients: the dish traits (fatty, spicy, …) of every cooked
+// recipe, switched on and off with a tap (see lib/trait-sync.js).
 
 import { state } from "../state.js";
 import { el } from "../lib/dom.js";
 import { ancestors, candidates, coverage, displayName, eatenLines, matchesByKey, pendingKeys, reviewRows } from "../lib/ingredients.js";
 import { loadVocab, matchInBackground, vocabIndex } from "../lib/ingredient-sync.js";
 import { Backend } from "../backend/index.js";
+import { DISH_TRAITS } from "../config.js";
+import { currentTraits, toggleTrait, traitsInBackground } from "../lib/trait-sync.js";
 import { renderModalInPlace } from "./modal.js";
 
 var SOURCE_LABEL = { vocab: "Dictionary", llm: "AI", manual: "Checked" };
@@ -50,6 +56,8 @@ export function renderIngredients(m) {
   var ul = el("ul", { class: "ingr-list" });
   reviewRows(lines, index, matches).forEach(function(row){ ul.appendChild(renderRow(m, index, row)); });
   wrap.appendChild(ul);
+
+  wrap.appendChild(renderTraits(m));
 
   wrap.appendChild(el("p", { class: "ingr-credit", text: "Ingredient dictionary: Open Food Facts, under the Open Database License." }));
   return wrap;
@@ -118,6 +126,78 @@ function matchRemaining(m, lines) {
     m.error = "The AI couldn't match them right now — try again later.";
   }).then(function(){
     m.matching = false;
+    if (state.modal === m) renderModalInPlace();
+  });
+}
+
+
+// ---------- dish traits ----------
+
+function cookedRecipes() {
+  var seen = {};
+  return state.cookEvents.map(function(c){ return c.recipeId; })
+    .filter(function(id){ if (seen[id]) return false; seen[id] = true; return true; })
+    .map(function(id){ return state.recipes.find(function(r){ return r.id === id; }); })
+    .filter(Boolean)
+    .sort(function(a, b){ return a.title.localeCompare(b.title); });
+}
+
+function renderTraits(m) {
+  var box = el("section", { class: "trait-section" });
+  box.appendChild(el("h3", { class: "trait-title", text: "Dish traits" }));
+  var recipes = cookedRecipes();
+  var missing = recipes.filter(function(r){ return !currentTraits(r, state.recipeTraits); });
+  box.appendChild(el("p", { class: "reminder-lede", text: recipes.length
+    ? "What the AI thinks each cooked dish is like. Tap to correct; a correction stays even when the recipe changes."
+    : "Dishes show up here once they were marked as cooked." }));
+  if (missing.length) {
+    box.appendChild(el("button", {
+      class: "btn btn-primary btn-block", attrs: m.traiting ? { type: "button", disabled: "" } : { type: "button" },
+      text: m.traiting ? "Estimating…" : "Estimate " + missing.length + " with AI",
+      on: { click: function(){ estimateTraits(m, missing); } }
+    }));
+  }
+  if (m.traitError) box.appendChild(el("div", { class: "form-error", style: "margin:10px 0 0;", text: m.traitError }));
+  var ul = el("ul", { class: "ingr-list" });
+  recipes.forEach(function(r){
+    var now = currentTraits(r, state.recipeTraits);
+    var row = (state.recipeTraits || []).find(function(t){ return t.recipeId === r.id; });
+    var li = el("li", { class: "ingr-row" + (now ? "" : " open") });
+    li.appendChild(el("div", { class: "ingr-head" }, [
+      el("span", { class: "ingr-key", text: r.title }),
+      el("span", { class: "ingr-source", text: !now ? "Not estimated" : row && row.source === "manual" ? "Checked" : "AI" })
+    ]));
+    var chips = el("div", { class: "trait-chips" });
+    DISH_TRAITS.forEach(function(t){
+      var on = !!now && now.indexOf(t.id) >= 0;
+      chips.appendChild(el("button", {
+        class: "btn btn-sm trait-chip" + (on ? " on" : ""),
+        attrs: { type: "button", "aria-pressed": String(on), title: t.hint },
+        text: t.label,
+        on: { click: function(){
+          m.traitError = "";
+          toggleTrait(r, t.id).catch(function(){
+            m.traitError = "Couldn't save — check your connection and try again.";
+            if (state.modal === m) renderModalInPlace();
+          });
+        } }
+      }));
+    });
+    li.appendChild(chips);
+    ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  return box;
+}
+
+function estimateTraits(m, recipes) {
+  m.traiting = true;
+  m.traitError = "";
+  renderModalInPlace();
+  traitsInBackground(recipes).catch(function(){
+    m.traitError = "The AI couldn't estimate them right now — try again later.";
+  }).then(function(){
+    m.traiting = false;
     if (state.modal === m) renderModalInPlace();
   });
 }

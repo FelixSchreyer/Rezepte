@@ -6,7 +6,7 @@
 // safe, so the null cases below are the point of this file.
 
 import { describe, it, expect } from "./harness.js";
-import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin, mapIngredientMatch } from "../src/backend/mappers.js";
+import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapCookEvent, mapCheckin, mapIngredientMatch, mapRecipeTraits } from "../src/backend/mappers.js";
 
 describe("mapMember", function () {
   it("renames the snake_case columns", function () {
@@ -127,8 +127,14 @@ describe("mapShoppingItem", function () {
 
 describe("mapCookEvent", function () {
   it("renames the snake_case columns", function () {
-    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 100, cooked_by: "u1", ingredients: ["1 onion"], created_at: 101 }))
-      .toEqual({ id: "c1", recipeId: "r1", cookedAt: 100, cookedBy: "u1", ingredients: ["1 onion"], createdAt: 101 });
+    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 100, cooked_by: "u1", ingredients: ["1 onion"], traits: ["fatty"], created_at: 101 }))
+      .toEqual({ id: "c1", recipeId: "r1", cookedAt: 100, cookedBy: "u1", ingredients: ["1 onion"], traits: ["fatty"], createdAt: 101 });
+  });
+
+  it("keeps \"traits not estimated yet\" (null) apart from \"no traits\" ([])", function () {
+    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 1, traits: null }).traits).toBe(null);
+    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 1 }).traits).toBe(null);
+    expect(mapCookEvent({ id: "c1", recipe_id: "r1", cooked_at: 1, traits: [] }).traits).toEqual([]);
   });
 
   it("turns a missing ingredient snapshot into an empty list", function () {
@@ -140,6 +146,13 @@ describe("mapCheckin", function () {
   it("renames the snake_case columns and keeps a missing phase as null", function () {
     expect(mapCheckin({ id: "k1", uid: "u1", day: "2026-11-10", state: "poor", phase: null, created_at: 5 }))
       .toEqual({ id: "k1", uid: "u1", day: "2026-11-10", state: "poor", phase: null, createdAt: 5 });
+  });
+});
+
+describe("mapRecipeTraits", function () {
+  it("renames the snake_case columns", function () {
+    expect(mapRecipeTraits({ recipe_id: "r1", traits: ["spicy"], basis: "abc", source: "llm", updated_by: "u1", updated_at: 5 }))
+      .toEqual({ recipeId: "r1", traits: ["spicy"], basis: "abc", source: "llm", updatedBy: "u1", updatedAt: 5 });
   });
 });
 

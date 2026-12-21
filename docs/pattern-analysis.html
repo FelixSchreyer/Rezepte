@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Mustererkennung – Algorithmus</title>
+<!-- Source of docs/pattern-analysis.pdf. Keep in step with src/lib/patterns.js;
+     regenerate the PDF after changes (see the comment at the end). -->
+<style>
+  @page { size: A4; margin: 18mm 18mm 20mm; }
+  :root { --ink: #1f2a1d; --soft: #4d5a4a; --faint: #7a8577; --line: #d9ddd3; --accent: #4C6B4A; --sunk: #f2f3ee; --warn: #8B3A1F; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font: 10.4pt/1.5 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); margin: 0; background: #fff; }
+  h1, h2, h3 { font-family: "Iowan Old Style", "Palatino", Georgia, serif; color: var(--ink); line-height: 1.25; }
+  h1 { font-size: 24pt; margin: 0 0 4pt; font-weight: 600; }
+  h2 { font-size: 15pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 1px solid var(--line); font-weight: 600; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; font-weight: 600; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+  li { margin: 0 0 2pt; }
+  .lede { color: var(--soft); font-size: 11pt; margin-bottom: 10pt; }
+  .meta { color: var(--faint); font-size: 9pt; margin-bottom: 14pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.4pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 3.5pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--sunk); font-weight: 600; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .box { background: var(--sunk); border-left: 3px solid var(--accent); padding: 7pt 10pt; margin: 6pt 0 9pt; border-radius: 0 4pt 4pt 0; break-inside: avoid; }
+  .box.warn { border-left-color: var(--warn); }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+  .formula { font-family: "Iowan Old Style", Georgia, serif; font-size: 11pt; text-align: center; margin: 6pt 0 8pt; }
+  code { font: 9pt ui-monospace, Menlo, monospace; background: var(--sunk); padding: 0 3pt; border-radius: 2pt; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; padding-left: 22pt; position: relative; margin-bottom: 4pt; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 15pt; height: 15pt; border-radius: 50%; background: var(--accent); color: #fff; font-size: 8.5pt; font-weight: 700; text-align: center; line-height: 15pt; }
+  .page-break { break-before: page; page-break-before: always; }
+  .keep { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { page-break-after: avoid; }
+  figure { margin: 6pt 0 10pt; break-inside: avoid; }
+  figcaption { font-size: 8.8pt; color: var(--faint); margin-top: 3pt; }
+  .small { font-size: 9pt; color: var(--soft); }
+</style>
+</head>
+<body>
+
+<h1>Mustererkennung: Zutaten und Befinden</h1>
+<p class="lede">Vollständige Beschreibung des Algorithmus in <code>src/lib/patterns.js</code>: Welche Merkmale des Essens gingen Tagen voraus, an denen es dem Patienten schlechter – oder besser – ging?</p>
+<p class="meta">Gut &amp; Grain · Stand 21.12.2026 · Schritt 3 und 4 der Musteranalyse</p>
+
+<div class="box warn">
+  <p><strong>Kein Diagnosewerkzeug.</strong> Der Algorithmus liefert <em>Verdachtsmomente</em>, keine Ursachen. Ein Verdacht wird erst durch einen gezielten Test belastbar: das Lebensmittel 2–3 Wochen weglassen, dann wieder einführen (N-of-1-Test), idealerweise abgestimmt mit dem behandelnden Arzt.</p>
+</div>
+
+<h2>1. Ziel und Grundproblem</h2>
+<p>Gesucht sind Lebensmittel, Lebensmittelgruppen und Eigenschaften von Gerichten, die auffällig oft vor einer Verschlechterung des Befindens gegessen wurden – auch mit Verzögerung von bis zu einer Woche. Spiegelbildlich wird gesucht, was auffällig oft vor einer Verbesserung stand.</p>
+<p>Drei Störquellen machen einen einfachen Vergleich („Wie oft folgte auf Zwiebeln ein schlechter Tag?“) unbrauchbar:</p>
+<ol>
+  <li><strong>Schub als Grundrauschen.</strong> Im Schub sind fast alle Tage schlecht, unabhängig vom Essen.</li>
+  <li><strong>Umgekehrte Ursache.</strong> Geht es schlecht, wird schonend gegessen. Ein naiver Vergleich würde gerade die Schonkost belasten, und bei Verbesserungen würde sie fälschlich als hilfreich erscheinen, weil es nach schlechten Tagen meist von selbst besser wird.</li>
+  <li><strong>Zufall bei vielen Merkmalen.</strong> Bei hunderten getesteten Merkmalen fallen einige rein zufällig auf. Merkmale, die immer gemeinsam vorkommen, lassen sich nicht trennen.</li>
+</ol>
+<p>Jede Regel des Algorithmus richtet sich gegen eine dieser drei Störquellen.</p>
+
+<div class="keep">
+<h2>2. Datengrundlage</h2>
+<table>
+  <tr><th>Quelle</th><th>Inhalt</th><th>Hinweis</th></tr>
+  <tr><td>Täglicher Check-in</td><td>Befinden good / so-so / bad und die Phase am Tag des Check-ins (severe, moderate, rebuilding, transition, remission)</td><td>Nur der Patient selbst kann sie lesen, die Auswertung läuft daher auf seinem Gerät.</td></tr>
+  <tr><td>„Cooked“-Einträge</td><td>Zeitpunkt sowie eine Momentaufnahme der Zutatenzeilen und der Eigenschaften des Gerichts</td><td>„Cooked“ von irgendwem in der Familie gilt als vom Patienten gegessen.</td></tr>
+  <tr><td>Zutatenzuordnung</td><td>Jede Zutatenzeile wird einem Eintrag des Open-Food-Facts-Wörterbuchs zugeordnet</td><td>Über Wörterbuch, KI oder Admin-Korrektur, siehe Schritt 2 der Musteranalyse.</td></tr>
+  <tr><td>Gruppen</td><td>Übergeordnete Einträge der Open-Food-Facts-Hierarchie, z. B. Frühlingszwiebel › Zwiebel › Zwiebelgemüse</td><td>Bewusst keine eigenen Gruppen. Gluten oder Laktose sind damit nicht abbildbar.</td></tr>
+  <tr><td>Eigenschaften des Gerichts</td><td>fatty, fried, sour, sweet, spicy, high-fibre, raw: ja oder nein je Rezept</td><td>Von der KI geschätzt und von Admins korrigierbar.</td></tr>
+</table>
+</div>
+
+<h2>3. Ablauf im Überblick</h2>
+<ol class="steps">
+  <li><strong>Tageswerte:</strong> Befinden als Zahl, Phase je Tag.</li>
+  <li><strong>Merkmale je Esstag:</strong> Zutaten, Gruppen, Kombinationen, Uhrzeit, Wochenende und Eigenschaften.</li>
+  <li><strong>Fälle:</strong> Tage, die deutlich vom eigenen Ausgangswert abweichen, in drei Versionen und zwei Richtungen.</li>
+  <li><strong>Kontrolltage:</strong> Tage derselben Person im Umkreis von ±8 Wochen, die in dieser Richtung kein Fall sind.</li>
+  <li><strong>Exposition:</strong> Was wurde 0–1, 2–3 und 4–7 Tage vor einem Fall bzw. einem Kontrolltag gegessen? Gezählt werden nur stabile Zeitfenster.</li>
+  <li><strong>Beobachtet gegen erwartet:</strong> mit Schrumpfung und strenger Schwelle.</li>
+  <li><strong>Ergebnis:</strong> Verdachtsmomente je Version, Richtung und Zeitfenster.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 700 150" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="11">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7a8577"/></marker></defs>
+  <g fill="#f2f3ee" stroke="#4C6B4A">
+    <rect x="5" y="10" width="125" height="50" rx="6"/><rect x="145" y="10" width="125" height="50" rx="6"/>
+    <rect x="285" y="10" width="125" height="50" rx="6"/><rect x="425" y="10" width="125" height="50" rx="6"/>
+    <rect x="565" y="10" width="130" height="50" rx="6"/>
+    <rect x="5" y="90" width="405" height="50" rx="6"/><rect x="425" y="90" width="270" height="50" rx="6"/>
+  </g>
+  <g fill="#1f2a1d" text-anchor="middle">
+    <text x="67" y="31" font-weight="600">Check-ins</text><text x="67" y="47">Score 0 / 1 / 2, Phase</text>
+    <text x="207" y="31" font-weight="600">Ausgangswert</text><text x="207" y="47">2 · 3 · 7 Tage</text>
+    <text x="347" y="31" font-weight="600">Fälle</text><text x="347" y="47">schlechter / besser</text>
+    <text x="487" y="31" font-weight="600">Kontrolltage</text><text x="487" y="47">±8 Wochen, kein Fall</text>
+    <text x="630" y="31" font-weight="600">Vergleich</text><text x="630" y="47">beobachtet : erwartet</text>
+    <text x="207" y="111" font-weight="600">„Cooked“-Einträge → Merkmale je Esstag</text><text x="207" y="127">Zutaten · Gruppen · Kombinationen · Uhrzeit · Eigenschaften</text>
+    <text x="560" y="111" font-weight="600">Zeitfenster vor dem Tag</text><text x="560" y="127">0–1 · 2–3 · 4–7 Tage, nur stabile Fenster</text>
+  </g>
+  <g stroke="#7a8577" stroke-width="1.4" fill="none" marker-end="url(#a)">
+    <path d="M130 35 H143"/><path d="M270 35 H283"/><path d="M410 35 H423"/><path d="M550 35 H563"/>
+    <path d="M410 115 H423"/><path d="M630 90 V62"/>
+  </g>
+</svg>
+<figcaption>Abb. 1: Datenfluss. Die obere Reihe bestimmt, <em>wann</em> etwas passiert ist, die untere, <em>was</em> davor gegessen wurde.</figcaption>
+</figure>
+
+<div class="keep">
+<h2>4. Schritt 1 – Tageswerte</h2>
+<ul>
+  <li><strong>Befinden als Zahl:</strong> good = 0, so-so = 1, bad = 2. So-so zählt ausdrücklich mit.</li>
+  <li><strong>Phase je Tag:</strong> die beim Check-in gespeicherte Phase. Fehlt an einem Tag der Check-in, gilt die Phase des letzten Check-ins der vergangenen 7 Tage. Ist keine Phase gesetzt, gilt der Tag als nicht akut.</li>
+  <li><strong>Akut</strong> heißt Phase <em>severe</em> oder <em>moderate</em>. Alle anderen Phasen gelten als stabil.</li>
+  <li>Tage ohne Check-in haben keinen Wert. Sie verhindern nur, dass ein Ausgangswert oder Fall berechnet werden kann, wo er auf sie angewiesen wäre.</li>
+</ul>
+</div>
+
+<h2>5. Schritt 2 – Merkmale je Esstag</h2>
+<p>Ein <strong>Esstag</strong> beginnt um 4:00 Uhr. Eine Mahlzeit um 1:00 Uhr nachts gehört also zum Vortag, wie ein spätes Abendessen. Jeder „Cooked“-Eintrag liefert diese Merkmale für seinen Esstag:</p>
+<table>
+  <tr><th>Merkmal</th><th>Woraus</th><th>Beispiel</th></tr>
+  <tr><td>Zutat</td><td>zugeordneter Eintrag jeder Zutatenzeile der Momentaufnahme</td><td>onion</td></tr>
+  <tr><td>Gruppe</td><td>alle übergeordneten Einträge der Hierarchie</td><td>onion family vegetable, vegetable</td></tr>
+  <tr><td>Kombination</td><td>Cluster von Zutaten, die meist gemeinsam gegessen werden (siehe unten)</td><td>onion + garlic</td></tr>
+  <tr><td>Uhrzeit</td><td>Abschnitt des Zeitpunkts: morgens &lt; 11, mittags 11–15, nachmittags 15–18, abends 18–21, spät ≥ 21 Uhr</td><td>Late meals</td></tr>
+  <tr><td>Eigenschaft</td><td>Momentaufnahme der Eigenschaften im Kocheintrag. Bei Einträgen von vor Einführung der Eigenschaften die heutigen des Rezepts</td><td>Fatty</td></tr>
+  <tr><td>Wochenende</td><td>jeder Samstag und Sonntag, unabhängig vom Essen</td><td>Weekend</td></tr>
+</table>
+<h3>Kombinationen (Clustering ohne Zielvariable)</h3>
+<p>Die Zutaten werden danach gruppiert, wie oft sie in <em>derselben</em> Mahlzeit vorkommen. Das Befinden spielt dabei keine Rolle. Das Verfahren ist agglomeratives Clustering mit „Average Linkage“:</p>
+<ol>
+  <li>Berücksichtigt werden nur Zutaten aus mindestens 5 Mahlzeiten.</li>
+  <li>Ähnlichkeit zweier Zutaten (Jaccard) = Mahlzeiten mit beiden ÷ Mahlzeiten mit mindestens einer der beiden.</li>
+  <li>Jede Zutat startet als eigene Gruppe. Wiederholt werden die zwei Gruppen mit der höchsten mittleren paarweisen Ähnlichkeit verschmolzen, solange diese ≥ 0,5 ist und die neue Gruppe höchstens 6 Zutaten hat.</li>
+  <li>Gruppen mit mindestens 2 Zutaten sind Kombinationen. Eine Mahlzeit „hat“ eine Kombination, wenn sie mindestens zwei Drittel davon enthält, bei einem Paar also beide.</li>
+</ol>
+<p>Kombinationen werden wie Gruppen geprüft. Sie machen sichtbar, wenn sich zwei Zutaten nicht trennen lassen, und bündeln Beobachtungen.</p>
+
+<h2>6. Schritt 3 – Fälle bestimmen</h2>
+<p>Ein <strong>Fall</strong> ist ein Tag, der deutlich vom eigenen, kurz zurückliegenden Niveau abweicht. Entscheidend ist also die <em>Veränderung</em>, nicht das Niveau. Bleibt es im Schub schlecht, entsteht kein Fall, weil schon der Ausgangswert schlecht ist. Es gibt drei Versionen, die getrennt ausgewertet und angezeigt werden:</p>
+<table>
+  <tr><th>Version</th><th>Ausgangswert</th><th>Vergleichswert</th><th class="n">Schwelle</th><th>Mindestens vorhanden</th></tr>
+  <tr><td>kurz</td><td>Mittel der 2 Tage davor</td><td>heute</td><td class="n">1</td><td>beide Tage</td></tr>
+  <tr><td>mittel</td><td>Mittel der 3 Tage davor</td><td>heute</td><td class="n">2/3</td><td>2 der 3 Tage</td></tr>
+  <tr><td>lang</td><td>Mittel der 7 Tage davor</td><td>Mittel aus heute und morgen</td><td class="n">0,5</td><td>5 der 7 Tage, heute und morgen</td></tr>
+</table>
+<p class="formula">Abstand = Vergleichswert − Ausgangswert</p>
+<ul>
+  <li><strong>Verschlechterung:</strong> Abstand ≥ Schwelle. Keiner der Tage des Ausgangswerts darf akut sein. Der Fall-Tag selbst darf akut sein: Der Beginn eines Schubs ist eine echte Verschlechterung.</li>
+  <li><strong>Verbesserung:</strong> Abstand ≤ −Schwelle. Weder die Tage des Ausgangswerts noch der Fall-Tag (bei „lang“ auch morgen) dürfen akut sein. Das Abklingen eines Schubs zählt also nicht, denn es geht vor allem auf die Behandlung zurück.</li>
+  <li>Bei „lang“ zählt ein Block aus zwei aufeinanderfolgenden Falltagen nur einmal, am ersten Tag. Weil „lang“ heute und morgen gemeinsam betrachtet, kann ein Fall schon am Tag <em>vor</em> dem schlechten Tag liegen. Zeitliche Abstände erscheinen in dieser Version deshalb bis zu einen Tag früher, etwa eine Wirkung nach 2 Tagen im Fenster 0–1.</li>
+</ul>
+<table>
+  <tr><th>Beispiel (Version mittel)</th><th class="n">Ausgangswert</th><th>Heute</th><th class="n">Abstand</th><th>Ergebnis</th></tr>
+  <tr><td>good, good, good</td><td class="n">0</td><td>so-so</td><td class="n">+1</td><td>Verschlechterung</td></tr>
+  <tr><td>good, so-so, good</td><td class="n">0,33</td><td>so-so</td><td class="n">+0,67</td><td>Verschlechterung</td></tr>
+  <tr><td>so-so, good, so-so</td><td class="n">0,67</td><td>so-so</td><td class="n">+0,33</td><td>nichts</td></tr>
+  <tr><td>so-so, so-so, so-so</td><td class="n">1</td><td>good</td><td class="n">−1</td><td>Verbesserung</td></tr>
+  <tr><td>bad, bad, bad (Schub)</td><td class="n">2</td><td>bad</td><td class="n">0</td><td>nichts</td></tr>
+</table>
+
+<h2>7. Schritt 4 – Kontrolltage</h2>
+<p>Für jeden Fall wird ein Vergleichsmaßstab aus Tagen <em>derselben Person</em> gebildet, die in dieser Richtung keine Fälle sind (Case-Crossover-Design). Damit gleichen sich alle Eigenschaften des Patienten aus, die sich nicht oder nur langsam ändern.</p>
+<ul>
+  <li><strong>Zeitraum:</strong> alle Tage im Umkreis von ±8 Wochen (56 Tage) um den Fall, ohne Wochentag-Filter. Der Wochenrhythmus wird stattdessen über das Merkmal „Wochenende“ geprüft.</li>
+  <li><strong>Kein Fall in dieser Richtung:</strong> Für Verschlechterungen zählt jeder Tag, der in derselben Version keine Verschlechterung ist, auch ein Tag, an dem es besser wurde. Weder die Tage des Ausgangswerts noch der Tag selbst (bei „lang“ auch der Folgetag) sind akut.</li>
+  <li><strong>Gleiche Ausgangslage bei Verbesserungen:</strong> Als Kontrolle für eine Verbesserung zählt ein Tag nur, wenn auch dort der Ausgangswert ≥ Schwelle war, es also hätte besser werden können, aber nicht besser wurde. Verglichen wird dann „besser geworden“ mit „schlecht geblieben“.</li>
+  <li><strong>Puffer:</strong> Die Tage direkt neben einem Fall (±1 Tag) sind keine Kontrolltage.</li>
+  <li>Ein Fall mit weniger als 5 nutzbaren Kontrolltagen wird übergangen.</li>
+</ul>
+<div class="box">
+  <p><strong>Warum auch bessere Tage als Kontrolle?</strong> In einer ersten Fassung waren nur Tage ohne jede Veränderung erlaubt. Nach dem Effekt eines echten Auslösers wird es aber meist wieder besser, und diese Tage fielen dann als Kontrolle weg. Der Auslöser konnte so vor Kontrolltagen kaum vorkommen, und seine Stärke wurde stark überschätzt. Mit der jetzigen Regel, wie im Case-Crossover-Design üblich, fand der Algorithmus in der Simulation außerdem öfter die eingebaute Spur und meldete seltener Fehlalarme.</p>
+</div>
+<div class="box">
+  <p><strong>Abweichung vom ursprünglichen Plan: Puffer 1 statt 7 Tage.</strong> Geplant waren 7 Tage Puffer um jeden Fall. Bei realistischen Daten gibt es aber mehrmals pro Woche einen so-so-Tag, und viele davon werden zu Fällen. Mit 7 Tagen Puffer lag fast jeder Tag nahe an irgendeinem Fall, und es blieben kaum Kontrolltage. In der Simulation fand der Algorithmus eine deutlich eingebaute Spur dann in 0 von 30 Verläufen, mit 1 Tag Puffer in 30 von 30. Ein kleiner Puffer verzerrt nicht in Richtung falscher Treffer. Er kann echte Wirkungen höchstens etwas abschwächen, weil ein Kontrolltag kurz nach einem Fall dasselbe Essen im Fenster haben kann.</p>
+</div>
+
+<h2>8. Schritt 5 – Exposition in Zeitfenstern</h2>
+<p>Für jeden Fall und jeden Kontrolltag wird bestimmt, welche Merkmale in jedem der drei Zeitfenster davor vorkamen. Der Tag selbst ist Tag 0.</p>
+<table>
+  <tr><th>Zeitfenster</th><th>Tage davor</th><th>gedacht für</th></tr>
+  <tr><td>0–1</td><td>am selben Tag oder am Vortag</td><td>schnelle Reaktionen</td></tr>
+  <tr><td>2–3</td><td>2 bis 3 Tage davor</td><td>verzögerte Reaktionen</td></tr>
+  <tr><td>4–7</td><td>4 bis 7 Tage davor</td><td>lang verzögerte Reaktionen</td></tr>
+</table>
+<p>Ein Merkmal gilt als <strong>vorgekommen</strong>, wenn es an mindestens einem Tag des Fensters gegessen wurde.</p>
+<h3>Nur stabile Zeitfenster</h3>
+<p>Ein Esstag ist <strong>stabil</strong>, wenn er nicht akut ist und, für die Suche nach Verschlechterungen, der Vortag nicht „bad“ war. So zählt die Schonkost aus einem Schub nie mit. Ein Zeitfenster wird nur ausgewertet, wenn <em>alle</em> seine Tage stabil sind. Ist es das nicht, fällt dieser Tag für dieses Fenster aus, ob Fall oder Kontrolltag.</p>
+<div class="box">
+  <p><strong>Warum das ganze Fenster und nicht nur einzelne Tage?</strong> In einer ersten Fassung wurden nur die instabilen Tage aus dem Fenster gestrichen. Vor einem Fall waren die Tage aber meist gut, sodass fast alle Esstage zählten. Vor Kontrolltagen wurde öfter etwas gestrichen. Dadurch sah jedes häufige Lebensmittel so aus, als käme es vor Verschlechterungen häufiger vor. Die Simulation zeigte das an Zufallsdaten ohne jede Wirkung: Sahne, die an 44 Tagen gegessen wurde, erschien fälschlich als Verdacht. Mit der Regel „ganzes Fenster stabil, für Fall und Kontrolle gleich“ werden beide Seiten mit demselben Maß gemessen.</p>
+</div>
+
+<h2>9. Schritt 6 – Beobachtet gegen erwartet</h2>
+<p>Für jedes Merkmal <em>f</em>, jede Version, Richtung und jedes Zeitfenster gilt:</p>
+<ul>
+  <li><strong>Beobachtet</strong> <em>O</em> = Zahl der Fälle, vor denen <em>f</em> im Fenster vorkam.</li>
+  <li><strong>Erwartet</strong> <em>E</em> = Summe über alle Fälle <em>i</em> des Anteils ihrer Kontrolltage, vor denen <em>f</em> vorkam:</li>
+</ul>
+<p class="formula"><em>E</em> = Σ<sub><em>i</em></sub> &nbsp;(Kontrolltage von <em>i</em> mit <em>f</em>) ÷ (Kontrolltage von <em>i</em>)</p>
+<p>Ohne Zusammenhang sind <em>O</em> und <em>E</em> ungefähr gleich. Das Verhältnis <em>O</em>/<em>E</em> sagt, wie viel häufiger ein Merkmal vor Fällen vorkam als an den Kontrolltagen.</p>
+<h3>Schrumpfung (Gamma-Poisson)</h3>
+<p>Kleine Zahlen schwanken stark: 2 von 2 ist kein Beleg. Deshalb wird das Verhältnis zur 1 hin gezogen. Das geschieht so, als lägen zusätzlich 2 Fälle mit genau erwartetem Ergebnis vor:</p>
+<p class="formula">Verhältnis (geschrumpft) = (<em>O</em> + 2) ÷ (<em>E</em> + 2)</p>
+<p>Statistisch ist das der Mittelwert einer Gamma-Verteilung mit Form <em>O</em> + 2 und Rate <em>E</em> + 2. Das ist die Zählvariante der ursprünglich geplanten Beta-Binomial-Schrumpfung und passt besser, weil jeder Fall seinen eigenen Erwartungswert hat. Aus dieser Verteilung wird die <strong>untere Grenze</strong> berechnet, mit der Näherung von Wilson-Hilferty:</p>
+<p class="formula">untere Grenze = <em>a</em> · (1 − 1/(9<em>a</em>) − <em>z</em>/(3√<em>a</em>))³ ÷ <em>b</em>, &nbsp;&nbsp; <em>a</em> = <em>O</em> + 2, <em>b</em> = <em>E</em> + 2, <em>z</em> = 3,09</p>
+<h3>Wann ist ein Merkmal auffällig?</h3>
+<p>Ein Merkmal wird zum <strong>Verdacht</strong>, wenn <em>alle</em> diese Bedingungen erfüllt sind:</p>
+<ul>
+  <li>Die untere Grenze des 99,9-%-Bereichs liegt über 1. Das Merkmal kam also auch im ungünstigsten Fall häufiger vor als erwartet.</li>
+  <li>Es ging mindestens 3 Fällen voraus.</li>
+  <li>Es wurde an mindestens 5 stabilen Esstagen gegessen.</li>
+  <li>Die Version und Richtung hat mindestens 10 auswertbare Fälle. Sonst heißt es „noch zu wenig Daten“, mit der Zahl der fehlenden Fälle.</li>
+</ul>
+<div class="box">
+  <p><strong>Abweichung vom ursprünglichen Plan: 99,9 % statt 95 %.</strong> Pro Verlauf werden rund 3 Versionen × 3 Fenster × alle Merkmale geprüft, also hunderte Tests. Mit 95 % meldete der Algorithmus in 20 von 40 Zufallsverläufen ohne jede Wirkung mindestens einen Verdacht, mit 99,9 % in keinem. Eine deutliche Spur wird trotzdem meist gefunden (Abschnitt 11).</p>
+</div>
+
+<h2>10. Schritt 7 – Ergebnis</h2>
+<ul>
+  <li>Ergebnisse gibt es getrennt für jede Version (kurz, mittel, lang) und Richtung (schlechter, besser), jeweils mit Zeitfenster.</li>
+  <li>Zu jedem Verdacht wird festgehalten, in wie vielen der drei Versionen er für dieselbe Richtung und dasselbe Zeitfenster auftaucht. Taucht er in allen dreien auf, ist er belastbarer.</li>
+  <li>Reihenfolge: zuerst Gruppen, dann Kombinationen, Eigenschaften, Uhrzeit, Wochenende und zuletzt einzelne Zutaten. Innerhalb einer Art nach der unteren Grenze. Gruppen sammeln schneller Beobachtungen und sind deshalb verlässlicher.</li>
+  <li>Gehört eine Zutat zu einer Kombination, wird das mitgeführt („meist mit Knoblauch gegessen“).</li>
+  <li>Formulierung als Satz, z. B.: „2–3 days before: 9 of 14 days that got worse (about 3.1 expected).“ Ist fast nichts zu erwarten, steht dort „almost none expected“.</li>
+</ul>
+<h3>Anzeige in der App</h3>
+<p>Der Patient findet die Ergebnisse unter <strong>Account → Patterns</strong>. Nur er sieht diese Zeile, berechnet wird auf seinem Gerät.</p>
+<ul>
+  <li>Oben ein Umschalter <em>Short · Medium · Long</em>, Standard ist Medium. Darunter steht ein Satz, was die Version vergleicht.</li>
+  <li>Zwei Abschnitte: „Went before worse days“ und „Went before better days“.</li>
+  <li>Bei zu wenigen Daten zeigt ein Fortschrittsbalken z. B. „7 of 10 days that got worse so far“. Gibt es genug Daten, aber keinen Verdacht, steht dort „Nothing stands out“.</li>
+  <li>Je Merkmal gibt es eine Karte mit Name, Art (Group, Combination, Dish, Time of day, Weekend, Ingredient) und einem Satz je Zeitfenster. Dazu kommen Hinweise auf Kombinationen und darauf, in wie vielen anderen Versionen der Verdacht auftaucht.</li>
+  <li>Tippen auf eine Karte zeigt die Zahlen je Zeitfenster: beobachtet, erwartet, Verhältnis roh und geschrumpft, Bereich untere–obere Grenze und stabile Esstage.</li>
+  <li>Am Ende stehen immer der Hinweis „A suspicion, not a diagnosis …“ und die Datengrundlage (Zahl der Check-ins und Mahlzeiten).</li>
+</ul>
+
+<h3>Durchgerechnetes Beispiel</h3>
+<p>Version mittel, Verschlechterung, Zeitfenster 2–3. Es gibt 14 auswertbare Fälle mit je 40–70 Kontrolltagen. Zwiebel kam vor 9 der 14 Fälle vor. An den Kontrolltagen kam sie je Fall in 20–25 % vor, aufsummiert sind das <em>E</em> = 3,1.</p>
+<ul>
+  <li>Rohes Verhältnis: 9 ÷ 3,1 = 2,9</li>
+  <li>Geschrumpft: (9 + 2) ÷ (3,1 + 2) = 2,16</li>
+  <li>Untere 99,9-%-Grenze mit <em>a</em> = 11, <em>b</em> = 5,1: ≈ 0,68, also <strong>noch kein Verdacht</strong></li>
+  <li>Bei 12 von 18 Fällen und <em>E</em> = 4,0 läge sie bei ≈ 0,86, weiterhin kein Verdacht.</li>
+  <li>Bei 15 von 20 Fällen und <em>E</em> = 4,0 läge sie bei ≈ 1,17, dann wäre es ein Verdacht.</li>
+</ul>
+<p>Das Beispiel zeigt: Die Schwelle ist bewusst streng. Sie verlangt eine Wiederholung über viele Fälle.</p>
+
+<h2>11. Prüfung an simulierten Verläufen</h2>
+<p>Der Algorithmus wurde an erfundenen Patientenverläufen geprüft (<code>tests/patterns.test.js</code>):</p>
+<ul>
+  <li>240 Tage, 1–2 Rezept-Mahlzeiten am Tag aus 8 Gerichten. Zwiebel und Knoblauch stecken in 2 davon.</li>
+  <li>Befinden ohne Wirkung: 75 % good, 20 % so-so, 5 % bad. 5 % der Check-ins fehlen.</li>
+  <li>Eingebaute Spur: Zwiebel macht zwei Tage später mit einer bestimmten Wahrscheinlichkeit („Wirkung“) einen bad-Tag.</li>
+</ul>
+<table>
+  <tr><th>Strenge der Grenze</th><th class="n">Zufallsverläufe mit Fehlalarm</th><th class="n">Spur gefunden, Wirkung 85 %</th><th class="n">50 %</th><th class="n">30 %</th></tr>
+  <tr><td>95 %</td><td class="n">20 / 40</td><td class="n">30 / 30</td><td class="n">30 / 30</td><td class="n">24 / 30</td></tr>
+  <tr><td>99 %</td><td class="n">8 / 40</td><td class="n">30 / 30</td><td class="n">28 / 30</td><td class="n">16 / 30</td></tr>
+  <tr><td><strong>99,9 % (gewählt)</strong></td><td class="n"><strong>0 / 40</strong></td><td class="n">30 / 30</td><td class="n">23 / 30</td><td class="n">8 / 30</td></tr>
+</table>
+<table>
+  <tr><th>Dauer der Aufzeichnung</th><th class="n">Spur gefunden, Wirkung 85 %</th><th class="n">Wirkung 50 %</th><th class="n">Zufallsverläufe mit Fehlalarm</th></tr>
+  <tr><td>2 Monate</td><td class="n">13 / 30</td><td class="n">2 / 30</td><td class="n">0 / 30</td></tr>
+  <tr><td>3 Monate</td><td class="n">14 / 30</td><td class="n">6 / 30</td><td class="n">1 / 30</td></tr>
+  <tr><td>4 Monate</td><td class="n">19 / 30</td><td class="n">7 / 30</td><td class="n">1 / 30</td></tr>
+  <tr><td>6 Monate</td><td class="n">29 / 30</td><td class="n">16 / 30</td><td class="n">1 / 30</td></tr>
+  <tr><td>8 Monate</td><td class="n">29 / 30</td><td class="n">21 / 30</td><td class="n">1 / 30</td></tr>
+  <tr><td>12 Monate</td><td class="n">30 / 30</td><td class="n">28 / 30</td><td class="n">1 / 30</td></tr>
+</table>
+<p>Weitere geprüfte Eigenschaften:</p>
+<ul>
+  <li>Ein Schub mit Schonkost (Reis) über einen Monat führt in keinem von 5 Verläufen zu einem Verdacht gegen Reis, weder bei Verschlechterung noch bei Verbesserung.</li>
+  <li>Bei einer Zwiebel-Spur erscheinen unter „besser“ oft Gerichte <em>ohne</em> Zwiebel (z. B. Hühnchen mit Reis): An Tagen ohne den Auslöser geht es öfter besser. Ein Verdacht bei Verbesserungen kann also das Spiegelbild eines Auslösers sein.</li>
+  <li>Bei einer Zwiebel-Spur erscheinen oft auch Zutaten aus denselben Rezepten (Kartoffel, Tomate, „sour“). Das ist die erwartete Untrennbarkeit, und erst der Test durch Weglassen klärt sie auf.</li>
+</ul>
+<p><strong>Realistische Erwartung:</strong> Bei etwa einer Rezept-Mahlzeit am Tag braucht es mehrere Monate stabiler Zeit, bis etwas belastbar auffällt. In echten Daten werden mehr Zutaten getestet als in der Simulation, Fehlalarme sind dort also eher etwas häufiger.</p>
+
+<h2>12. Bekannte Grenzen</h2>
+<ul>
+  <li><strong>Nur Rezept-Mahlzeiten.</strong> Erfasst ist, was per „Cooked“ markiert wurde. Ein Tag ohne Eintrag heißt nicht, dass nichts gegessen wurde, und Essen ohne Rezept (auswärts, Snacks) fehlt.</li>
+  <li><strong>Uhrzeit = Zeitpunkt des Tippens</strong>, solange sie nicht per Gedrückthalten korrigiert wurde.</li>
+  <li><strong>Eigenschaften sind Schätzungen pro Rezept</strong>, nicht pro tatsächlich gekochter Portion.</li>
+  <li><strong>Gleiche Rezepte, gleiche Zutaten:</strong> Was immer zusammen gegessen wird, lässt sich nicht trennen. Kombinationen machen das sichtbar, lösen es aber nicht.</li>
+  <li><strong>Gluten, Laktose und ähnliche Eigenschaften</strong> sind über die Open-Food-Facts-Hierarchie nicht abbildbar. Glutenfreies Brot zählt als Brot.</li>
+  <li><strong>Was sehr häufig gegessen wird</strong> (Öl, Salz), lässt sich kaum beurteilen, weil es vor Fällen und Kontrolltagen gleich oft vorkommt.</li>
+  <li><strong>Langsame Veränderungen</strong> wie ein Medikamentenwechsel innerhalb der ±8 Wochen können den Vergleich verzerren.</li>
+  <li><strong>Gleicher Tag:</strong> Im Fenster 0–1 kann eine Mahlzeit des Falltags auch <em>nach</em> dem Beginn der Beschwerden gegessen worden sein.</li>
+  <li><strong>Überlappende Fenster:</strong> Fälle an nahen Tagen teilen sich Esstage. Die Unsicherheitsbereiche sind dadurch etwas zu optimistisch. Die strenge 99,9-%-Grenze gleicht das teilweise aus.</li>
+  <li><strong>Wirkungen über Wochen</strong> (z. B. eine langsame Entzündungsreaktion) erkennt der Vergleich nicht, er sucht Auslöser innerhalb von 7 Tagen.</li>
+  <li><strong>Gelöschte Rezepte:</strong> Ihre Kocheinträge bleiben mit der Momentaufnahme von Zutaten und Eigenschaften erhalten (seit Migration 016). Einträge, die vorher schon mitgelöscht wurden, sind verloren.</li>
+  <li><strong>Das Befinden ist eine Selbsteinschätzung</strong> mit nur drei Stufen.</li>
+</ul>
+
+<div class="keep page-break">
+<h2>13. Alle Parameter</h2>
+<table>
+  <tr><th>Parameter</th><th class="n">Wert</th><th>Bedeutung</th></tr>
+  <tr><td>Scores</td><td class="n">0 / 1 / 2</td><td>good / so-so / bad</td></tr>
+  <tr><td>Beginn des Esstags</td><td class="n">4:00</td><td>frühere Mahlzeiten zählen zum Vortag</td></tr>
+  <tr><td>Phase übernehmen</td><td class="n">7 Tage</td><td>Tag ohne Check-in behält die letzte Phase</td></tr>
+  <tr><td>Akute Phasen</td><td class="n">severe, moderate</td><td>alle anderen gelten als stabil</td></tr>
+  <tr><td>Versionen</td><td class="n">2 / 3 / 7 Tage</td><td>Schwellen 1 / 2/3 / 0,5; „lang“ vergleicht das Mittel aus heute und morgen</td></tr>
+  <tr><td>Zeitfenster</td><td class="n">0–1, 2–3, 4–7</td><td>Tage vor dem Fall</td></tr>
+  <tr><td>Kontrollbereich</td><td class="n">±56 Tage</td><td>ohne Wochentag-Filter</td></tr>
+  <tr><td>Puffer um Fälle</td><td class="n">±1 Tag</td><td>keine Kontrolltage direkt neben einem Fall</td></tr>
+  <tr><td>Mindestzahl Kontrolltage</td><td class="n">5</td><td>je Fall und Zeitfenster</td></tr>
+  <tr><td>Mindestzahl Fälle</td><td class="n">10</td><td>je Version und Richtung</td></tr>
+  <tr><td>Mindestens gegessen</td><td class="n">5 Tage</td><td>stabile Esstage mit dem Merkmal</td></tr>
+  <tr><td>Mindestens vor Fällen</td><td class="n">3</td><td>Fälle mit dem Merkmal im Fenster</td></tr>
+  <tr><td>Schrumpfung</td><td class="n">2</td><td>Pseudo-Fälle mit Verhältnis 1</td></tr>
+  <tr><td>Strenge</td><td class="n">99,9 %</td><td>einseitig, <em>z</em> = 3,09</td></tr>
+  <tr><td>Kombinationen</td><td class="n">≥ 5 / 0,5 / 6</td><td>Mindestmahlzeiten / Jaccard / maximale Größe</td></tr>
+  <tr><td>Uhrzeit-Abschnitte</td><td class="n">11 / 15 / 18 / 21</td><td>Grenzen morgens · mittags · nachmittags · abends · spät</td></tr>
+</table>
+</div>
+<p class="small">Alle Werte stehen in <code>SETTINGS</code>, <code>VERSIONS</code>, <code>WINDOWS</code> und <code>TIME_SLOTS</code> in <code>src/lib/patterns.js</code>.</p>
+
+<h2>14. Offene Punkte</h2>
+<ul>
+  <li>Endgültige Liste der Eigenschaften des Gerichts.</li>
+  <li>Morbus Crohn oder Colitis ulcerosa? Das kann beeinflussen, welche Verzögerungen plausibel sind.</li>
+  <li>Medikamentenwechsel als Grenze, über die keine Kontrolltage gesucht werden.</li>
+  <li>Export für den Arzt.</li>
+</ul>
+
+<!-- Regenerate the PDF (macOS): swift scripts/html-to-pdf.swift docs/pattern-analysis.html docs/pattern-analysis.pdf -->
+</body>
+</html>

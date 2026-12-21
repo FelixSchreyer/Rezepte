@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
-import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapPlanned, mapCookEvent, mapCheckin, mapIngredientMatch } from "./mappers.js";
+import { mapMember, mapRecipe, mapRating, mapShoppingItem, mapPlanned, mapCookEvent, mapCheckin, mapIngredientMatch, mapRecipeTraits } from "./mappers.js";
 import { blobToBase64 } from "../lib/photos.js";
 
 /**
@@ -34,7 +34,8 @@ import { blobToBase64 } from "../lib/photos.js";
  *                                   instructions, prepMinutes, servings)
  *   deleteRecipe(recipeId)       -> Promise<void>   (whoever added it, or an admin; its
  *                                   ratings, shopping entry, shortlist entry and
- *                                   photo go with it)
+ *                                   photo go with it; its cook events stay, with
+ *                                   recipeId null — they are the eating history)
  *   uploadPhoto(uid, blob)       -> Promise<path>   (a JPEG, already resized)
  *   photoUrls(paths)             -> Promise<{ path: url }>  (valid ~24h)
  *   setRecipePhoto(recipeId, path) -> Promise<void>  (the replaced photo is removed)
@@ -58,9 +59,10 @@ import { blobToBase64 } from "../lib/photos.js";
  *   setPhaseStatus(uid, phase | null, at) -> Promise<void>   (a patient's "How I'm doing")
  *   setCheckinTime(uid, "HH:MM")  -> Promise<void>   (when the daily check-in reminder goes out)
  *   setTourDone(uid, at)         -> Promise<void>   (the guided tour was finished or skipped)
- *   onCookEvents(cb)             -> unsubscribe();  cb(Array<{id, recipeId, cookedAt, cookedBy, ingredients}>)
- *   addCookEvent(recipeId, uid, cookedAt, ingredients) -> Promise<id>
- *                                   (ingredients: the recipe's lines right now, kept as they are)
+ *   onCookEvents(cb)             -> unsubscribe();  cb(Array<{id, recipeId, cookedAt, cookedBy, ingredients, traits}>)
+ *   addCookEvent(recipeId, uid, cookedAt, ingredients, traits) -> Promise<id>
+ *                                   (ingredients, traits: the recipe's lines and dish traits right now,
+ *                                    kept as they are; traits null = not estimated yet)
  *   moveCookEvent(id, cookedAt)  -> Promise<void>   (own events only)
  *   deleteCookEvent(id)          -> Promise<void>   (own events only — Undo)
  *   onCheckins(cb)               -> unsubscribe();  cb(Array<{id, uid, day, state, phase}>)
@@ -71,6 +73,10 @@ import { blobToBase64 } from "../lib/photos.js";
  *   saveIngredientMatches(rows, uid) -> Promise<void>   (rows: [{key, offId, source}], upsert by key)
  *   matchIngredients(items)      -> Promise<[{key, choice}]>   (LLM; items: [{key, candidates: [name]}],
  *                                   choice = candidate index or -1; same error codes as structureRecipe)
+ *   onRecipeTraits(cb)           -> unsubscribe();  cb(Array<{recipeId, traits, basis, source}>)
+ *   saveRecipeTraits(rows, uid)  -> Promise<void>   (rows: [{recipeId, traits, basis, source}], upsert by recipe)
+ *   classifyDishes(items, traits) -> Promise<[{id, traits}]>   (LLM; items: [{id, title, ingredients, steps}],
+ *                                   traits: [{id, hint}]; same error codes as structureRecipe)
  *
  * Every write rejects on failure. supabase-js itself never throws for a
  * refused query — it resolves with `{ error }` — so each write goes through
@@ -437,11 +443,13 @@ export const Backend = (function () {
     onCookEvents: function (cb) { return liveTable("cook_events", mapCookEvent, cb); },
 
     // The new row's id comes back, so the "Cooked" note can offer Undo.
-    addCookEvent: async function (recipeId, uid, cookedAt, ingredients) {
-      var res = check(await sb.from("cook_events").insert({
+    addCookEvent: async function (recipeId, uid, cookedAt, ingredients, traits) {
+      var row = {
         recipe_id: recipeId, cooked_at: cookedAt, cooked_by: uid,
         ingredients: ingredients || [], created_at: Date.now()
-      }).select("id").single());
+      };
+      if (Array.isArray(traits)) row.traits = traits;   // absent = null, not estimated yet
+      var res = check(await sb.from("cook_events").insert(row).select("id").single());
       return res.data.id;
     },
 
@@ -486,6 +494,21 @@ export const Backend = (function () {
 
     matchIngredients: async function (items) {
       var res = await callLlm({ task: "match-ingredients", items: items });
+      return res.items || [];
+    },
+
+    onRecipeTraits: function (cb) { return liveTable("recipe_traits", mapRecipeTraits, cb); },
+
+    saveRecipeTraits: async function (rows, uid) {
+      if (!rows.length) return;
+      var now = Date.now();
+      check(await sb.from("recipe_traits").upsert(rows.map(function (r) {
+        return { recipe_id: r.recipeId, traits: r.traits || [], basis: r.basis || "", source: r.source, updated_by: uid, updated_at: now };
+      }), { onConflict: "recipe_id" }));
+    },
+
+    classifyDishes: async function (items, traits) {
+      var res = await callLlm({ task: "dish-traits", items: items, traits: traits });
       return res.items || [];
     }
   };

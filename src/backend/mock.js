@@ -89,7 +89,7 @@ function uuid() {
 
 // ---------------- subscriptions ----------------
 
-var listeners = { members: [], recipes: [], ratings: [], shopping: [], planned: [], cookEvents: [], checkins: [], ingredientMatches: [] };
+var listeners = { members: [], recipes: [], ratings: [], shopping: [], planned: [], cookEvents: [], checkins: [], ingredientMatches: [], recipeTraits: [] };
 var syncCb = function () {};
 
 function rowsFor(table, db) {
@@ -435,7 +435,9 @@ export const MockBackend = {
     db.ratings = db.ratings.filter(function (r) { return r.recipeId !== recipeId; });
     db.shopping = (db.shopping || []).filter(function (s) { return s.recipeId !== recipeId; });
     db.planned = (db.planned || []).filter(function (p) { return p.recipeId !== recipeId; });
-    db.cookEvents = (db.cookEvents || []).filter(function (c) { return c.recipeId !== recipeId; });
+    // Like "on delete set null": the eating history stays.
+    (db.cookEvents || []).forEach(function (c) { if (c.recipeId === recipeId) c.recipeId = null; });
+    db.recipeTraits = (db.recipeTraits || []).filter(function (t) { return t.recipeId !== recipeId; });
     if (recipe.photoPath && db.photos) delete db.photos[recipe.photoPath];
     write(db);
     emit("recipes");
@@ -443,6 +445,7 @@ export const MockBackend = {
     emit("shopping");
     emit("planned");
     emit("cookEvents");
+    emit("recipeTraits");
     return later();
   },
 
@@ -528,11 +531,12 @@ export const MockBackend = {
 
   onCookEvents: function (cb) { return subscribe("cookEvents", cb); },
 
-  addCookEvent: function (recipeId, uid, cookedAt, ingredients) {
+  addCookEvent: function (recipeId, uid, cookedAt, ingredients, traits) {
     var db = read();
     db.cookEvents = db.cookEvents || [];
     var id = uuid();
-    db.cookEvents.push({ id: id, recipeId: recipeId, cookedAt: cookedAt, cookedBy: uid, ingredients: (ingredients || []).slice(), createdAt: Date.now() });
+    db.cookEvents.push({ id: id, recipeId: recipeId, cookedAt: cookedAt, cookedBy: uid, ingredients: (ingredients || []).slice(),
+      traits: Array.isArray(traits) ? traits.slice() : null, createdAt: Date.now() });
     write(db);
     emit("cookEvents");
     return later(id);
@@ -609,6 +613,33 @@ export const MockBackend = {
     if (FAIL === "llm") return failLater("mock llm failure");
     return later((items || []).map(function (it) {
       return { key: it.key, choice: (it.candidates || []).length ? 0 : -1 };
+    }));
+  },
+
+  onRecipeTraits: function (cb) { return subscribe("recipeTraits", cb); },
+
+  // Mirrors the primary key: one row per recipe, a second save replaces it.
+  saveRecipeTraits: function (rows, uid) {
+    var db = read();
+    db.recipeTraits = db.recipeTraits || [];
+    rows.forEach(function (r) {
+      db.recipeTraits = db.recipeTraits.filter(function (t) { return t.recipeId !== r.recipeId; });
+      db.recipeTraits.push({ recipeId: r.recipeId, traits: (r.traits || []).slice(), basis: r.basis || "", source: r.source, updatedBy: uid, updatedAt: Date.now() });
+    });
+    write(db);
+    emit("recipeTraits");
+    return later();
+  },
+
+  // No LLM: a crude word rule, so the flow can be tried without a key.
+  classifyDishes: function (items, traits) {
+    if (FAIL === "llm") return failLater("mock llm failure");
+    var known = (traits || []).map(function (t) { return t.id; });
+    var RULES = { fatty: /butter|cream|cheese|bacon|sausage/, fried: /\bfr(y|ied)\b/, sour: /vinegar|lemon|lime/,
+      sweet: /sugar|honey|syrup/, spicy: /chili|chilli|cayenne|curry/, "high-fibre": /lentil|bean|chickpea|whole/, raw: /salad/ };
+    return later((items || []).map(function (it) {
+      var text = (it.title + " " + (it.ingredients || []).join(" ") + " " + (it.steps || "")).toLowerCase();
+      return { id: it.id, traits: known.filter(function (t) { return RULES[t] && RULES[t].test(text); }) };
     }));
   }
 };

@@ -18,11 +18,12 @@ export var state = {
   photoUrlsAt: 0,        // when photoUrls was last filled from scratch
   ratings: [],           // [{id, recipeId, uid, name, stars, comment}] — taste only
   shopping: [],          // [{recipeId, people, addedBy, addedAt}] — the family's list
-  shoppingTidy: null,
+  shoppingTidy: null,    // {source, items}: the AI-tidied list, while it still matches
   planned: [],           // [{recipeId, addedBy, addedAt}] — the "To cook" shortlist (see lib/planned.js)
-  cookEvents: [],        // [{id, recipeId, cookedAt, cookedBy}] — "Cooked", counts as eaten by the patient
-  checkins: [],
-  ingredientMatches: [], // [{key, offId, source}] — ingredient lines the AI or an admin matched (see lib/ingredients.js)          // [{id, uid, day, state, phase}] — the patient's daily "How are you today?"    // {source, items}: the AI-tidied list, while it still matches
+  cookEvents: [],        // [{id, recipeId, cookedAt, cookedBy, ingredients, traits}] — "Cooked", counts as eaten by the patient; recipeId null once the recipe was deleted
+  checkins: [],          // [{id, uid, day, state, phase}] — the patient's daily "How are you today?" (own rows only)
+  ingredientMatches: [], // [{key, offId, source}] — ingredient lines the AI or an admin matched (see lib/ingredients.js)
+  recipeTraits: [],      // [{recipeId, traits, basis, source}] — fatty, spicy, … per recipe (see lib/trait-sync.js)
   activePhase: null,
   phaseChoice: null,     // {phase, at}: this device's latest own phase pick (see effectivePhase)
   activeTags: {},        // tag -> true

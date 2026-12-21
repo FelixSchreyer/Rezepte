@@ -180,12 +180,15 @@ create policy "shopping: approved members remove"
 -- ---------- cook events ("Cooked" on a recipe) ----------
 -- What was eaten when: a "Cooked" counts as eaten by the patient. Anyone may
 -- log one; only whoever logged it may move or remove it (Undo).
+-- Deleting a recipe keeps its cook events (recipe_id becomes null): they are
+-- the eating history, and their snapshots are all the analysis needs.
 create table if not exists public.cook_events (
   id uuid primary key default gen_random_uuid(),
-  recipe_id uuid not null references public.recipes(id) on delete cascade,
+  recipe_id uuid references public.recipes(id) on delete set null,
   cooked_at bigint not null,
   cooked_by uuid references auth.users(id) on delete set null,
   ingredients text[],      -- the recipe's ingredient lines when it was cooked
+  traits text[],           -- its dish traits then; null = not estimated yet
   created_at bigint not null
 );
 
@@ -252,6 +255,31 @@ create policy "ingredient matches: approved members change"
   using (public.is_approved())
   with check (public.is_approved() and updated_by = auth.uid());
 
+-- ---------- recipe traits ----------
+-- Per recipe: which of the app's dish traits (DISH_TRAITS in src/config.js —
+-- fatty, spicy, …) apply, for the pattern analysis. Estimated by the AI or
+-- corrected by an admin. `basis` is a fingerprint of the recipe the AI saw;
+-- when the recipe changes, the app asks again (a manual correction stays).
+create table if not exists public.recipe_traits (
+  recipe_id uuid primary key references public.recipes(id) on delete cascade,
+  traits text[] not null default '{}',
+  basis text not null default '',
+  source text not null check (source in ('llm', 'manual')),
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at bigint not null
+);
+
+alter table public.recipe_traits enable row level security;
+
+create policy "recipe traits: approved members read"
+  on public.recipe_traits for select using (public.is_approved());
+create policy "recipe traits: approved members add"
+  on public.recipe_traits for insert with check (public.is_approved() and updated_by = auth.uid());
+create policy "recipe traits: approved members change"
+  on public.recipe_traits for update
+  using (public.is_approved())
+  with check (public.is_approved() and updated_by = auth.uid());
+
 -- ---------- push subscriptions (one per device with reminders on) ----------
 -- Read by the daily-checkin Edge Function with the service-role key; each
 -- person only ever sees their own rows. The function and the cron job that
@@ -299,7 +327,8 @@ create policy "planned: approved members remove"
 -- to anon/authenticated by default, others nothing — so start from nothing
 -- and grant exactly what the app needs. `anon` (not signed in) gets nothing.
 revoke all on public.members, public.recipes, public.ratings, public.shopping_items, public.planned_recipes,
-  public.cook_events, public.checkins, public.push_subscriptions, public.ingredient_matches
+  public.cook_events, public.checkins, public.push_subscriptions, public.ingredient_matches,
+  public.recipe_traits
   from anon, authenticated;
 
 grant usage on schema public to authenticated;
@@ -315,6 +344,7 @@ grant select, insert, delete on public.cook_events to authenticated;
 grant update (cooked_at) on public.cook_events to authenticated;
 grant select, insert, update on public.checkins to authenticated;
 grant select, insert, update on public.ingredient_matches to authenticated;
+grant select, insert, update on public.recipe_traits to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 -- The daily-checkin Edge Function runs as service_role. That role skips RLS
@@ -367,6 +397,7 @@ alter publication supabase_realtime add table public.planned_recipes;
 alter publication supabase_realtime add table public.cook_events;
 alter publication supabase_realtime add table public.checkins;
 alter publication supabase_realtime add table public.ingredient_matches;
+alter publication supabase_realtime add table public.recipe_traits;
 
 -- ---------- the first admin ----------
 -- Register in the app first, then run this once with your own email.

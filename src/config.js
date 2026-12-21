@@ -28,6 +28,20 @@ export var CHECKIN_STATES = [
 ];
 export var DEFAULT_CHECKIN_TIME = "20:00";
 
+// Properties of a whole dish (not of one ingredient), estimated once per
+// recipe by the AI from its ingredients and steps (lib/trait-sync.js),
+// correctable by admins. The pattern analysis treats each like an
+// ingredient. `hint` is what the AI is told the word means.
+export var DISH_TRAITS = [
+  { id: "fatty",      label: "Fatty",      hint: "rich in fat: plenty of oil, butter, cream, cheese, fatty meat or sausage" },
+  { id: "fried",      label: "Fried",      hint: "deep-fried or pan-fried in a lot of fat" },
+  { id: "sour",       label: "Sour",       hint: "clearly sour or acidic: vinegar, citrus, tomato-heavy, pickled or fermented" },
+  { id: "sweet",      label: "Sweet",      hint: "clearly sweet: sugar, honey, syrup, sweet fruit as a main part, desserts" },
+  { id: "spicy",      label: "Spicy",      hint: "hot or pungent: chili, cayenne, hot curry paste, plenty of pepper or raw garlic" },
+  { id: "high-fibre", label: "High-fibre", hint: "high in fibre: whole grains, legumes, nuts, seeds, lots of vegetables with skins" },
+  { id: "raw",        label: "Raw",        hint: "mostly uncooked: salads, raw vegetables or raw fruit as the main part" }
+];
+
 // Public half of the VAPID key pair the daily-checkin Edge Function signs
 // push messages with (the private half is its secret). Empty = push is not
 // set up yet; the reminder then only shows inside the app. See README.
