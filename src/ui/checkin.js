@@ -8,6 +8,7 @@ import { el } from "../lib/dom.js";
 import { checkinFor, cookedOn, dayKey, shiftDay } from "../lib/checkins.js";
 import { Backend } from "../backend/index.js";
 import { closeModal, renderModalInPlace } from "./modal.js";
+import { goBack } from "./navigation.js";
 
 function question(day) {
   var today = dayKey(Date.now());
@@ -19,8 +20,14 @@ function question(day) {
 
 export function renderCheckin(m) {
   var wrap = el("div");
+  var title = el("h2", { text: question(m.day) });
   wrap.appendChild(el("div", { class: "panel-head" }, [
-    el("h2", { text: question(m.day) }),
+    m.from === "account"
+      ? el("div", { class: "panel-head-stack" }, [
+          el("button", { class: "back-btn", attrs: { type: "button" }, text: "‹ Back", on: { click: goBack } }),
+          title
+        ])
+      : title,
     el("button", { class: "close-x", attrs: { type: "button", "aria-label": "Close" }, text: "✕", on: { click: closeModal } })
   ]));
 

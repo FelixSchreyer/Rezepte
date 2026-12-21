@@ -848,6 +848,17 @@ describe("render — cooked and the daily check-in", function () {
     expect(root.querySelectorAll(".checkin-other")).toHaveLength(1);
   });
 
+  it("offers Back to the account menu only when opened from there", function () {
+    setState({ modal: { type: "checkin", day: TODAY, saving: "", error: "" } });
+    render();
+    expect(root.querySelectorAll(".overlay .back-btn")).toHaveLength(0);
+    setState({ modal: { type: "checkin", day: TODAY, from: "account", saving: "", error: "" } });
+    render();
+    root.querySelector(".overlay .back-btn").click();
+    expect(state.modal.type).toBe("account");
+    expect(state.modal.view).toBe("menu");
+  });
+
   it("asks about yesterday when opened for yesterday", function () {
     setState({ modal: { type: "checkin", day: shiftDay(TODAY, -1), saving: "", error: "" } });
     render();
