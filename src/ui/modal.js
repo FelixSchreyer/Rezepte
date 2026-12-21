@@ -55,10 +55,11 @@ export function openShopping() {
 }
 
 // "How are you today?" for `day` (a dayKey; today when missing, malformed
-// or in the future — the reminder link carries it, see sw.js).
-export function openCheckin(day) {
+// or in the future — the reminder link carries it, see sw.js). `from` is
+// "account" when opened from the account menu, so "‹ Back" returns there.
+export function openCheckin(day, from) {
   var today = dayKey(Date.now());
-  state.modal = { type: "checkin", day: isDayKey(day) && day <= today ? day : today, saving: "", error: "" };
+  state.modal = { type: "checkin", day: isDayKey(day) && day <= today ? day : today, from: from || "", saving: "", error: "" };
   render();
 }
 

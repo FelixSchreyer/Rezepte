@@ -19,6 +19,10 @@
 //   ?mock&fail=llm        make "Fill in the form" fail
 //   ?mock&fail=sync       make refresh() fail (as on waking up offline), to see
 //                         the "may be out of date" notice
+//   ?mock&history         300 made-up days for Alex (check-ins, meals, a flare)
+//                         with a planted trigger, ginger — for the Patterns page
+//   ?mock&history=lentils the same with another trigger (any ingredient word)
+//   ?mock&history=none    the same without a trigger: nothing should stand out
 //
 // Row-level security is NOT emulated: a pending member could read recipes
 // here if the app asked. The server-side rules the mock does enforce are
@@ -30,7 +34,7 @@
 // with different ?user= values to watch a rating appear live on both, which is
 // the behaviour the real app gets from Supabase Realtime.
 
-import { freshSeed, SEED_MEMBERS } from "./seed.js";
+import { freshSeed, seedHistory, SEED_MEMBERS } from "./seed.js";
 
 var STORE_KEY = "gut-and-grain-mock-v2";
 
@@ -142,6 +146,19 @@ export const MockBackend = {
       try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
     }
     var db = read();   // force a seed on first run
+    // ?history replaces Alex's check-ins and all cook events with a made-up
+    // history (see seedHistory()); once per trigger, so it survives reloads.
+    if (params().has("history")) {
+      var trigger = option("history", "") || "ginger";
+      if (db.history !== trigger) {
+        var h = seedHistory(trigger === "none" ? null : trigger);
+        db.checkins = (db.checkins || []).filter(function (c) { return c.uid !== "mock-user-alex"; }).concat(h.checkins);
+        db.cookEvents = h.cookEvents;
+        db.recipeTraits = h.recipeTraits;
+        db.history = trigger;
+        write(db);
+      }
+    }
     // ?user= behaves like having signed in as that person on this device.
     if (params().has("user")) { db.session = resolveUid(option("user", "")); write(db); }
     showBadge();

@@ -16,7 +16,7 @@
 
 import { state } from "../state.js";
 import { render } from "./app.js";
-import { closeModal } from "./modal.js";
+import { closeModal, openAccount } from "./modal.js";
 import { isStandalone } from "../lib/push.js";
 
 // How many "back" steps the current UI has.
@@ -25,6 +25,7 @@ function depth() {
   if (!m || m.type === "onboarding") return 0;   // onboarding can't be left
   if (m.type === "account" && m.view && m.view !== "menu") return 2;
   if (m.type === "add" && m.editId) return 2;   // editing, over the recipe
+  if (m.type === "checkin" && m.from === "account") return 2;   // over the account menu
   return 1;
 }
 
@@ -35,6 +36,10 @@ export function goBack() {
     m.view = "menu";
     m.error = "";
     render();
+    return;
+  }
+  if (m.type === "checkin" && m.from === "account") {
+    openAccount("menu");
     return;
   }
   closeModal();

@@ -45,6 +45,9 @@ real recipe box. A badge in the corner shows when it is active.
 | `?mock&fail=connect` | Force the "Couldn't connect" screen |
 | `?mock&fail=auth` | Make every sign-in and sign-up fail |
 | `?mock&fail=sync` | Make refreshing fail, to see the "may be out of date" notice (switch tabs and back) |
+| `?mock&user=alex&history` | 300 made-up days for Alex — check-ins, meals, a flare — with ginger as a planted trigger (bad two days later, 70% of the time). Open Account → Patterns |
+| `?mock&user=alex&history=lentils` | The same with another trigger: any word from an ingredient line |
+| `?mock&user=alex&history=none` | The same without a trigger — nothing should stand out |
 
 Open two tabs with different `user=` values to watch a rating appear in both
 at once — the mock emulates realtime through the `storage` event, the same

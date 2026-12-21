@@ -144,7 +144,7 @@ function renderMenu() {
 
   var activity = [];
   if (me.role === "patient") {
-    activity.push(actionRow("checkin", "How are you today?", checkinCount(), function(){ openCheckin(dayKey(Date.now())); }));
+    activity.push(actionRow("checkin", "How are you today?", checkinCount(), function(){ openCheckin(dayKey(Date.now()), "account"); }));
     activity.push(row("patterns", "Patterns", 0, "patterns"));
     activity.push(row("bell", "Recipes to rate", ratingsCount(), "ratings"));
   }

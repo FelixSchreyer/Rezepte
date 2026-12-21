@@ -176,3 +176,78 @@ export function freshSeed() {
     ratings: JSON.parse(JSON.stringify(SEED_RATINGS))
   };
 }
+
+// ---------- a made-up history, for the Patterns page (?mock&history=…) ----------
+
+// Dish traits of the seed recipes, as the AI might estimate them.
+var SEED_TRAITS = {
+  "r-eggs": ["fatty"],
+  "r-salmon": ["fatty", "sour"],
+  "r-oats": ["sweet", "high-fibre"],
+  "r-lentil": ["high-fibre"]
+};
+
+function rng(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function localDay(d) {
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+// 300 days up to yesterday for Alex: one or two seed recipes a day, mostly
+// good days, a three-week flare with bland food (congee, broth), and — unless
+// trigger is null — a planted trigger: a recipe with an ingredient line
+// containing `trigger` makes the day two days later bad, 70% of the time.
+// The same every time (fixed random seed), so the findings are stable.
+export function seedHistory(trigger) {
+  var r = rng(42);
+  var uid = "mock-user-alex";
+  var n = 300;
+  var today = new Date();
+  var start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - n, 12);
+  var everyday = SEED_RECIPES.map(function (x) { return x.id; });
+  var bland = ["r-congee", "r-broth"];
+  var flareFrom = 150, flareTo = 170;
+  var states = [], phases = [], cookEvents = [], checkins = [];
+  for (var i = 0; i < n; i++) {
+    var inFlare = i >= flareFrom && i <= flareTo;
+    var x = r();
+    states.push(inFlare ? (x < 0.85 ? "poor" : "medium") : (x < 0.75 ? "good" : x < 0.95 ? "medium" : "poor"));
+    phases.push(inFlare ? (i < flareFrom + 10 ? "severe" : "moderate") : i > flareTo && i < flareTo + 15 ? "rebuilding" : "remission");
+    var meals = inFlare ? [bland[Math.floor(r() * 2)]] : [everyday[Math.floor(r() * everyday.length)]];
+    if (!inFlare && r() < 0.4) meals.push(everyday[Math.floor(r() * everyday.length)]);
+    meals.forEach(function (id, k) {
+      var recipe = SEED_RECIPES.filter(function (x) { return x.id === id; })[0];
+      var at = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, k === 0 ? 19 : 12, 30).getTime();
+      cookEvents.push({ id: "hist-e" + cookEvents.length, recipeId: id, cookedAt: at, cookedBy: uid,
+        ingredients: recipe.ingredients.slice(), traits: (SEED_TRAITS[id] || []).slice(), createdAt: at, _day: i });
+    });
+  }
+  if (trigger) {
+    var t = trigger.toLowerCase();
+    cookEvents.forEach(function (ev) {
+      var hit = ev.ingredients.some(function (line) { return line.toLowerCase().indexOf(t) >= 0; });
+      var d = ev._day + 2;
+      if (hit && d < n && phases[ev._day] === "remission" && r() < 0.7) states[d] = "poor";
+    });
+  }
+  cookEvents.forEach(function (ev) { delete ev._day; });
+  for (var j = 0; j < n; j++) {
+    if (r() < 0.05) continue;   // a forgotten check-in now and then
+    var day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + j, 12);
+    checkins.push({ id: "hist-k" + j, uid: uid, day: localDay(day), state: states[j], phase: phases[j], createdAt: day.getTime() });
+  }
+  var recipeTraits = Object.keys(SEED_TRAITS).map(function (id) {
+    return { recipeId: id, traits: SEED_TRAITS[id].slice(), basis: "", source: "manual", updatedBy: uid, updatedAt: Date.now() };
+  });
+  return { checkins: checkins, cookEvents: cookEvents, recipeTraits: recipeTraits };
+}
