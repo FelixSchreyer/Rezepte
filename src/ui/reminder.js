@@ -15,9 +15,9 @@ import { renderModalInPlace } from "./modal.js";
 
 var UNAVAILABLE = {
   unconfigured: "Notifications aren't set up for this app yet. Until they are, the dot on your avatar reminds you.",
-  install: "On iPhone, notifications only work when Gut & Grain is opened from the Home Screen: tap Share → Add to Home Screen, open it from there, and come back to this page.",
+  install: "On iPhone, notifications only work when Bug & Bear is opened from the Home Screen: tap Share → Add to Home Screen, open it from there, and come back to this page.",
   unsupported: "This browser can't show notifications. The dot on your avatar still reminds you.",
-  denied: "Notifications are blocked for this app. Allow them in the device's settings (Settings → Notifications → Gut & Grain), then come back here."
+  denied: "Notifications are blocked for this app. Allow them in the device's settings (Settings → Notifications → Bug & Bear), then come back here."
 };
 
 export function renderReminder(m) {

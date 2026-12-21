@@ -19,7 +19,7 @@ export function renderCapsMissing() {
   return el("div", { class: "center-screen" }, [
     el("div", { class: "box" }, [
       el("h2", { text: "Couldn't connect" }),
-      el("p", { text: "Gut & Grain couldn't reach its database. Check your internet connection, or try reloading the page." }),
+      el("p", { text: "Bug & Bear couldn't reach its database. Check your internet connection, or try reloading the page." }),
       el("button", { class: "btn btn-primary", style: "margin-top:16px;", attrs: { type: "button" }, text: "Try again", on: { click: retryInit } })
     ])
   ]);

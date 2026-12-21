@@ -772,7 +772,7 @@ describe("render — modals", function () {
     setState({ recipes: SEED_RECIPES, myProfile: null });
     render();
     expect(root.querySelectorAll(".overlay")).toHaveLength(1);
-    expect(root.textContent).toContain("Welcome to Gut & Grain");
+    expect(root.textContent).toContain("Welcome to Bug & Bear");
   });
 });
 

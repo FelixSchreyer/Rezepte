@@ -58,7 +58,7 @@ export function renderAuth() {
 
   return el("div", { class: "center-screen" }, [
     el("div", { class: "box auth-box" }, [
-      el("h2", { text: "Gut & Grain" }),
+      el("h2", { text: "Bug & Bear" }),
       el("p", { text: signingUp
         ? "Create an account, then an admin of the family's recipe box lets you in."
         : "Sign in to your family's recipe box." }),

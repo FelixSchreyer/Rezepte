@@ -12,7 +12,7 @@ import { closeModal, renderModalInPlace } from "./modal.js";
 // First run: cannot be dismissed, so it carries its own way out.
 export function renderOnboardingForm(m) {
   var wrap = el("div");
-  wrap.appendChild(el("div", { class: "panel-head" }, [ el("h2", { text: "Welcome to Gut & Grain" }) ]));
+  wrap.appendChild(el("div", { class: "panel-head" }, [ el("h2", { text: "Welcome to Bug & Bear" }) ]));
   wrap.appendChild(el("p", { style: "color:var(--ink-soft); font-size:14px; margin-top:-8px;", text: "Tell us who's cooking. An admin sees this when deciding to let you in." }));
   wrap.appendChild(renderProfileFields(m));
   wrap.appendChild(el("button", {
