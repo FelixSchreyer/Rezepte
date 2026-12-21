@@ -82,7 +82,6 @@ export function renderPhasePicker() {
           class: "settings-row", attrs: { type: "button", role: "radio", "aria-checked": String(on) },
           on: { click: function(){ if (!on) setPhaseStatus(p.id); } }
         }, [
-          el("span", { class: "phase-picker-dot", style: "background:" + p.color, attrs: { "aria-hidden": "true" } }),
           el("span", { class: "settings-label", text: p.label }),
           on ? el("span", { class: "phase-picker-check", attrs: { "aria-hidden": "true" }, text: "✓" }) : null
         ])

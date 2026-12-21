@@ -143,6 +143,5 @@
 
 /* ---- "Current phase" page in the account panel (renderPhasePicker) ----- */
 .phase-picker-help { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); line-height: 1.45; }
-.phase-picker-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin: 0 3px; }
 .phase-picker-check { color: var(--accent); font-weight: 700; font-size: 16px; }
 .phase-picker-since { margin: -6px 0 0; font-size: 13px; color: var(--ink-faint); }

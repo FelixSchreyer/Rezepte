@@ -273,10 +273,34 @@
 <p>Weitere geprüfte Eigenschaften:</p>
 <ul>
   <li>Ein Schub mit Schonkost (Reis) über einen Monat führt in keinem von 5 Verläufen zu einem Verdacht gegen Reis, weder bei Verschlechterung noch bei Verbesserung.</li>
-  <li>Bei einer Zwiebel-Spur erscheinen unter „besser“ oft Gerichte <em>ohne</em> Zwiebel (z. B. Hühnchen mit Reis): An Tagen ohne den Auslöser geht es öfter besser. Ein Verdacht bei Verbesserungen kann also das Spiegelbild eines Auslösers sein.</li>
+  <li>Bei einer Zwiebel-Spur erscheinen unter „besser“ oft Gerichte <em>ohne</em> Zwiebel (z. B. Hühnchen mit Reis): An Tagen ohne den Auslöser geht es öfter besser. Ein Verdacht bei Verbesserungen kann also das Spiegelbild eines Auslösers sein (siehe unten).</li>
   <li>Bei einer Zwiebel-Spur erscheinen oft auch Zutaten aus denselben Rezepten (Kartoffel, Tomate, „sour“). Das ist die erwartete Untrennbarkeit, und erst der Test durch Weglassen klärt sie auf.</li>
 </ul>
 <p><strong>Realistische Erwartung:</strong> Bei etwa einer Rezept-Mahlzeit am Tag braucht es mehrere Monate stabiler Zeit, bis etwas belastbar auffällt. In echten Daten werden mehr Zutaten getestet als in der Simulation, Fehlalarme sind dort also eher etwas häufiger.</p>
+
+<h3>Testverlauf in der App</h3>
+<p>Im lokalen Testmodus lässt sich ein ganzer Verlauf einspielen und auf der Patterns-Seite ansehen: <code>?mock&amp;user=alex&amp;reset&amp;history</code>.</p>
+<ul>
+  <li>300 Tage bis gestern, 1–2 Mahlzeiten am Tag (12:30 und 19:30) aus den Rezepten der Testdaten, mit ihren Zutaten und Eigenschaften.</li>
+  <li>Befinden ohne Wirkung wie oben: 75 % good, 20 % so-so, 5 % bad, 5 % fehlende Check-ins.</li>
+  <li>Ein dreiwöchiger Schub (Tag 150–170: zuerst severe, dann moderate) mit Schonkost (Congee, Brühe), danach 15 Tage Aufbau, sonst Remission.</li>
+  <li>Eingebauter Auslöser ist <strong>Ingwer</strong> (in Brühe und Stir-fry). Zwei Tage danach folgt in 70 % der Fälle ein bad-Tag, aber nur in Remission. Mit <code>history=lentils</code> o. Ä. wird ein anderes Wort aus den Zutatenzeilen zum Auslöser, mit <code>history=none</code> gibt es keinen.</li>
+</ul>
+<p><strong>Ergebnis:</strong></p>
+<ul>
+  <li><strong>Verschlechterung:</strong> Ingwer wird in allen drei Versionen gefunden, im Fenster 2–3 Tage (bei „lang“ 0–1, weil dort das Mittel aus heute und morgen zählt). Dazu kommen seine Gruppen aus der Hierarchie (Gewürz, Würzmittel). Die Brühe aus dem Schub enthält ebenfalls Ingwer, wird aber nicht fälschlich angerechnet, weil akute Fenster verworfen werden.</li>
+  <li><strong>Ohne Auslöser:</strong> keine Treffer in keiner Version.</li>
+  <li><strong>Verbesserung:</strong> In der Version mittel erscheinen <strong>32 Scheintreffer</strong> (Lachs, Haferflocken, Birne, Zucchini u. a.).</li>
+</ul>
+
+<div class="keep">
+<h3>Spiegeleffekt bei „besser“</h3>
+<p>Die Scheintreffer haben eine gemeinsame Ursache. Kontrolltage für „besser geworden“ sind Tage, an denen es schlecht blieb. Schlecht bleibt es im Testverlauf aber vor allem, wenn erneut Ingwer gegessen wurde. Vor den Kontrolltagen steht also überdurchschnittlich oft Ingwer, vor den Fällen dagegen das, was <em>statt</em> Ingwer gegessen wurde. Jedes dieser Ersatzgerichte wirkt dadurch hilfreich.</p>
+<p>Formal stimmt die Aussage („ohne Ingwer wird es öfter besser“), als Liste hilfreicher Lebensmittel ist sie aber irreführend. Mit einem echten Auslöser wird die Liste unter „besser“ umso länger, je stärker er wirkt. Ohne Auslöser tritt der Effekt nicht auf.</p>
+</div>
+<div class="box warn">
+<p><strong>Vorgeschlagene Korrektur (noch nicht umgesetzt):</strong> Zuerst wird die Verschlechterung ausgewertet. Bei der Suche nach Verbesserungen in derselben Version werden dann alle Tage ausgeklammert, als Fall wie als Kontrolle, vor denen ein bei „schlechter“ gefundener Verdacht im auffälligen Zeitfenster gegessen wurde. Verglichen wird nur noch, was <em>ohne</em> den bekannten Auslöser besser wurde oder schlecht blieb. Vor der Übernahme muss die Korrektur an denselben Simulationen geprüft werden: Fehlalarme, Trefferquote und die Zahl auswertbarer Fälle, die dadurch sinkt.</p>
+</div>
 
 <h2>12. Bekannte Grenzen</h2>
 <ul>
@@ -291,6 +315,7 @@
   <li><strong>Überlappende Fenster:</strong> Fälle an nahen Tagen teilen sich Esstage. Die Unsicherheitsbereiche sind dadurch etwas zu optimistisch. Die strenge 99,9-%-Grenze gleicht das teilweise aus.</li>
   <li><strong>Wirkungen über Wochen</strong> (z. B. eine langsame Entzündungsreaktion) erkennt der Vergleich nicht, er sucht Auslöser innerhalb von 7 Tagen.</li>
   <li><strong>Gelöschte Rezepte:</strong> Ihre Kocheinträge bleiben mit der Momentaufnahme von Zutaten und Eigenschaften erhalten (seit Migration 016). Einträge, die vorher schon mitgelöscht wurden, sind verloren.</li>
+  <li><strong>Spiegeleffekt:</strong> Solange die Korrektur aus Abschnitt 11 fehlt, kann ein echter Auslöser unter „besser“ viele Scheintreffer erzeugen, nämlich alles, was stattdessen gegessen wurde.</li>
   <li><strong>Das Befinden ist eine Selbsteinschätzung</strong> mit nur drei Stufen.</li>
 </ul>
 
@@ -320,6 +345,7 @@
 
 <h2>14. Offene Punkte</h2>
 <ul>
+  <li>Korrektur des Spiegeleffekts bei „besser“ (Abschnitt 11): umsetzen und an den Simulationen prüfen.</li>
   <li>Endgültige Liste der Eigenschaften des Gerichts.</li>
   <li>Morbus Crohn oder Colitis ulcerosa? Das kann beeinflussen, welche Verzögerungen plausibel sind.</li>
   <li>Medikamentenwechsel als Grenze, über die keine Kontrolltage gesucht werden.</li>
