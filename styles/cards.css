@@ -26,11 +26,7 @@
   line-height: 1.25;
 }
 .card .phase-dots { display: flex; align-items: center; gap: 6px; }
-.card .phase-dots span {
-  width: 9px; height: 9px; border-radius: 50%;
-}
 .card .phase-dots .phase-name {
-  width: auto; height: auto; border-radius: 0;
   font-size: 12px; font-weight: 600; color: var(--ink-soft);
 }
 .card .meta {

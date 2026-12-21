@@ -135,8 +135,7 @@ export function renderCard(r) {
   // Only the earliest phase: every later one is implied.
   var dots = el("div", { class: "phase-dots" });
   if (earliest) {
-    dots.appendChild(el("span", { style: "background:" + earliest.color, attrs: { title: "Suitable from " + earliest.label } }));
-    dots.appendChild(el("span", { class: "phase-name", text: earliest.short }));
+    dots.appendChild(el("span", { class: "phase-name", text: earliest.short, attrs: { title: "Suitable from " + earliest.label } }));
   }
 
   var photoUrl = r.photoPath && state.photoUrls[r.photoPath];

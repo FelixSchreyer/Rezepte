@@ -97,9 +97,7 @@ export function renderPhasePicker() {
 }
 
 export function renderPhaseDropdown() {
-  var current = state.activePhase ? PHASE_MAP[state.activePhase] : null;
   var dropdown = el("div", { class: "phase-dropdown", attrs: { "data-tour": "phase" } });
-  dropdown.appendChild(el("span", { class: "phase-dropdown-dot", style: "background:" + (current ? current.color : "var(--ink-faint)") }));
 
   var select = el("select", { attrs: { "aria-label": "Filter by phase" } });
   var allCount = state.recipes.length;

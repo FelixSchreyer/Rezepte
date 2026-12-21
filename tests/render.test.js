@@ -614,7 +614,7 @@ describe("render — modals", function () {
     setState({ recipes: [r] });
     render();
     var card = root.querySelector(".card");
-    expect(card.querySelectorAll(".phase-dots span[style]")).toHaveLength(1);
+    expect(card.querySelectorAll(".phase-dots span")).toHaveLength(1);
     expect(card.querySelector(".phase-name").textContent).toBe("Moderate");
 
     setState({ recipes: [r], modal: { type: "detail", recipeId: "x", ratingStars: 0, ratingComment: "" } });
