@@ -34,15 +34,15 @@ import { openAccount } from "./modal.js";
 export var STEPS = [
   // 1) The basic idea
   { target: null, title: "Hello Bug!",
-    text: "This is your new app - Bug&Bear! It is a shared recipe box, built specifically around you. Every recipe is tagged by different characteristics. You cook, tell Bug&Bear once a day how you feel, and over time the app helps you see which foods agree with you." },
+    text: "This is our own app - Bug&Bear! It is mainly a shared recipe box, built specifically around us. We can save receipes, tag them by different characteristics and make sure we have good food no matter what. Also, after cooking, you can tell Bug&Bear once a day how you feel, and over time the app may guide us towards which foods (don't) agree with you." },
 
   // 2) Filters & recipes
   { target: '[data-tour="phase"]', image: "images/tour/bear-phase.png", title: "Your current phase",
-    text: "Set how you're doing right now in your account under Current phase, and everyone's recipe list switches to what suits you. Here you can also look at the recipes for any other phase." },
+    text: "Set how you're doing right now in your account under Current phase, and my recipe list switches to what suits you. Here you can also look at the recipes for any other phase." },
   { target: '[data-tour="search"]', image: "images/tour/bear-search.png", title: "Narrow it down",
     text: "Search by name or ingredient, or pick tags to find something specific." },
   { target: '[data-tour="add-recipe"]', title: "Add your own",
-    text: "Found something that works for you? Add it here so the whole family has it." },
+    text: "Found something that you like? Add it here so the whole family has it." },
   { target: '[data-tour="recipe-card"]', title: "Recipes",
     text: "The coloured mark shows from which phase on a recipe is suitable. Tap one to see its ingredients and steps." },
 
@@ -58,7 +58,7 @@ export var STEPS = [
 
   // 4) Shopping list
   { target: '[data-tour="shopping"]', image: "images/tour/bear-shopping.png", title: "Plan & shop",
-    text: "Add recipes to the shopping list, set how many people are eating, and the ingredients are added up for you — ready to send to Apple Reminders." },
+    text: "Add recipes to the shopping list, set how many people are eating, and the ingredients are added up for you — ready to send to our shopping list!" },
 
   // 5) The app on the Home Screen — left out when it already runs from there.
   { target: null, skip: isStandalone, image: "images/tour/bear-home.png", title: "Keep it on your Home Screen",
